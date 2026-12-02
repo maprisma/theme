@@ -11,7 +11,7 @@ Future<int> runCli(List<String> args, {CoreService? service}) async {
   final core = service ?? CoreService(environment: Platform.environment);
   languageSetting = core.ctx.settings.get('language') as String? ?? 'auto';
   if (args.isEmpty) {
-    stderr.writeln(trf('Usage: {0}', ['maprisma-theme-core apply <slug> | bg next|prev | theme next|prev | workspace <n> | tick | menu | autostart | status | list | call <method> [<json>]']));
+    stderr.writeln(trf('Usage: {0}', ['maprisma-theme-core apply <slug> [<wallpaper>] | bg next|prev | bg set <slug> <path> | theme next|prev | workspace <n> | tick | menu | autostart | status | list | call <method> [<json>]']));
     return 2;
   }
   if (args.first == 'call') {
@@ -24,7 +24,9 @@ Future<int> runCli(List<String> args, {CoreService? service}) async {
   }
   final (method, params) = switch (args) {
     ['apply', final slug] => ('themes.apply', <String, dynamic>{'slug': slug}),
+    ['apply', final slug, final wallpaper] => ('themes.apply', <String, dynamic>{'slug': slug, 'wallpaper': wallpaper}),
     ['bg', final dir] when dir == 'next' || dir == 'prev' => ('auto.step_background', <String, dynamic>{'direction': dir == 'next' ? 1 : -1}),
+    ['bg', 'set', final slug, final path] => ('wallpapers.set', <String, dynamic>{'slug': slug, 'path': path}),
     ['theme', final dir] when dir == 'next' || dir == 'prev' => ('auto.step_theme', <String, dynamic>{'direction': dir == 'next' ? 1 : -1}),
     ['workspace', final n] when int.tryParse(n) != null => ('auto.workspace', <String, dynamic>{'workspace': int.parse(n)}),
     ['tick'] => ('auto.tick', <String, dynamic>{}),

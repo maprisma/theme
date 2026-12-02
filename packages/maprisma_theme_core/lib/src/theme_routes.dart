@@ -127,16 +127,19 @@ Map<String, Handler> themeRoutes(Ctx ctx) => {
         for (final t in orderThemes(ctx.themes(), favorites, ctx.lists.recent, s['sort'] as String))
           (() {
             final preview = t.preview != null && imageSizeProblem(t.preview!) == null ? t.preview : null;
+            final isCurrent = t.slug == current;
+            final walls = preview == null
+                ? const <String>[]
+                : flipWallpapers(ctx, t, isCurrent: isCurrent, hidden: hiddenWalls, chosen: chosen, currentBg: recordedBg);
             return {
               'slug': t.slug,
               'name': t.name,
-              'current': t.slug == current,
+              'current': isCurrent,
               'favorite': favorites.contains(t.slug),
               'hidden': hidden.contains(t.slug),
               'preview': preview,
-              'wallpapers': preview == null
-                  ? const <String>[]
-                  : flipWallpapers(ctx, t, isCurrent: t.slug == current, hidden: hiddenWalls, chosen: chosen, currentBg: recordedBg),
+              'wallpapers': walls,
+              'pinned_wallpaper': isCurrent ? pinnedOfCurrent(ctx, walls, currentBg: recordedBg) : null,
               'colors': swatches(t.colors),
             };
           })(),

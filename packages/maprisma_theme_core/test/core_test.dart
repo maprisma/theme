@@ -64,7 +64,7 @@ void main() {
       expect(list.map((t) => t['slug']), full.map((t) => t['slug']));
       expect(list.map((t) => t['slug']), ['zeta', 'alpha', 'nord']);
       final nord = list.firstWhere((t) => t['slug'] == 'nord');
-      expect(nord.keys.toSet(), {'slug', 'name', 'current', 'favorite', 'hidden', 'preview', 'wallpapers', 'colors'});
+      expect(nord.keys.toSet(), {'slug', 'name', 'current', 'favorite', 'hidden', 'preview', 'wallpapers', 'pinned_wallpaper', 'colors'});
       expect(nord['wallpapers'], isEmpty, reason: 'no preview: no flip');
       expect(nord['current'], isTrue);
       expect(nord['colors']['background'], '#2e3440');
@@ -88,6 +88,8 @@ void main() {
       final bySlug = {for (final t in (r['themes'] as List).cast<Map>()) t['slug']: t};
       String names(Object? l) => (l as List).map((p) => (p as String).split('/').last).join(',');
       expect(names(bySlug['nord']!['wallpapers']), 'b.png,c.png,a.png');
+      expect(bySlug['nord']!['pinned_wallpaper'], '$nordDir/backgrounds/b.png');
+      expect(bySlug['zeta']!['pinned_wallpaper'], isNull);
       expect(names(bySlug['zeta']!['wallpapers']), 'x.png,y.png');
       // the same lists as themes.list (Theme's own cards)
       final full = {for (final t in ((await env.core.call('themes.list'))['themes'] as List).cast<Map>()) t['slug']: t};

@@ -52,4 +52,21 @@ void main() {
       expect(await runCli(['call', 'workspaces.undo'], service: e.core), 1); // nothing left
     });
   });
+
+  group('apply with wallpaper and bg set', () {
+    test('apply <slug> <wallpaper> applies the theme with that wallpaper and bg set changes the current wallpaper', () async {
+      final nordDir = e.addTheme('nord', wallpapers: ['a.png', 'b.png', 'c.png']);
+      final wallB = '$nordDir/backgrounds/b.png';
+      final wallC = '$nordDir/backgrounds/c.png';
+      expect(await runCli(['apply', 'nord', wallB], service: e.core), 0);
+      expect(e.core.ctx.current.slug, 'nord');
+      expect(e.desktop.wallpaper(), wallB);
+      expect(await runCli(['bg', 'set', 'nord', wallC], service: e.core), 0);
+      expect(e.desktop.wallpaper(), wallC);
+      expect(e.core.ctx.current.wallpaper, wallC);
+      // Unknown wallpaper is refused with exit 1.
+      expect(await runCli(['apply', 'nord', '$nordDir/backgrounds/missing.png'], service: e.core), 1);
+      expect(await runCli(['bg', 'set', 'nord', '$nordDir/backgrounds/missing.png'], service: e.core), 1);
+    });
+  });
 }
