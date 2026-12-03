@@ -60,7 +60,7 @@ List<String> flipWallpapers(
 }) {
   var visible = [
     for (final w in listBackgrounds(ctx.paths, theme, hidden: hidden))
-      if (!w.hidden && cachedImageSizeProblem(w.path) == null) w.path,
+      if (!w.hidden && cachedWallpaperProblem(w.path) == null) w.path,
   ];
   if (visible.isEmpty) return const [];
   if (isCurrent) {
@@ -230,27 +230,3 @@ String? pinnedOfCurrent(Ctx ctx, List<String> wallpapers, {String? currentBg}) {
   return null;
 }
 
-/// imageSizeProblem, remembered per file (path, size, modification time) for the lists that are read
-/// again and again (every themes.list): each picture's header is inspected once, not on every reload.
-/// At most _maxSizeChecks are remembered; then the oldest go.
-final _sizeChecks = <String, (int, int, String?)>{};
-const _maxSizeChecks = 8192;
-
-String? cachedImageSizeProblem(String path) {
-  final FileStat st;
-  try {
-    st = FileStat.statSync(path);
-  } on FileSystemException {
-    return imageSizeProblem(path, wallpaper: true);
-  }
-  final key = (st.size, st.modified.microsecondsSinceEpoch);
-  final known = _sizeChecks[path];
-  if (known != null && known.$1 == key.$1 && known.$2 == key.$2) return known.$3;
-  final problem = imageSizeProblem(path, wallpaper: true);
-  _sizeChecks.remove(path);
-  _sizeChecks[path] = (key.$1, key.$2, problem);
-  while (_sizeChecks.length > _maxSizeChecks) {
-    _sizeChecks.remove(_sizeChecks.keys.first);
-  }
-  return problem;
-}

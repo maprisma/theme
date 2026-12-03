@@ -480,6 +480,9 @@ final class Daemon {
 
   TilingRules get tiling => TilingRules.fromJson(automation['tiling']);
 
+  /// A failure in an event or bus stream is written to stderr; the daemon goes on.
+  static void _logError(Object error) => stderr.writeln('maprisma-theme daemon: $error');
+
   /// When [path] last changed, or null (missing, or gone between the look and the stat).
   static DateTime? _modified(String path) {
     try {
@@ -706,7 +709,7 @@ final class Daemon {
         shortcutsServiceRestarted();
         unawaited(_syncShortcuts().catchError((_) {}));
       }
-    }));
+    }, onError: (Object error) => _logError(error), cancelOnError: false));
     // First: the theme applied on another desktop since this one had it (its colour scheme,
     // wallpaper, icons); the autostart preset after it may pick another theme anyway.
     unawaited(run(CoreJob('themes.catch_up')));
@@ -716,15 +719,19 @@ final class Daemon {
     unawaited(_syncShortcuts().catchError((_) {}));
     if (events != null) {
       _subs.add(events.listen((e) {
-        _readAutomation();
-        for (final j in router.route(e,
-            workspaceEvents: automation['workspace_events'] == true,
-            tilingActive: tiling.active && !ctx.desktop.enforcesWindowLimits,
-            queue: queue,
-            presets: _presets)) {
-          dispatch(j);
+        try {
+          _readAutomation();
+          for (final j in router.route(e,
+              workspaceEvents: automation['workspace_events'] == true,
+              tilingActive: tiling.active && !ctx.desktop.enforcesWindowLimits,
+              queue: queue,
+              presets: _presets)) {
+            dispatch(j);
+          }
+        } on Object catch (error) {
+          _logError(error);
         }
-      }));
+      }, onError: (Object error) => _logError(error), cancelOnError: false));
     }
     shown = windowShown(ctx.environment);
     // The bar icon follows the window within a second; NewIcon only when it changes.

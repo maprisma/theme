@@ -122,7 +122,7 @@ Future<(List<OmarchyTheme>, DateTime)> loadOmarchyCatalog(Ctx ctx, {bool force =
 String? cachedOmarchyPreview(Ctx ctx, OmarchyTheme theme) {
   if (!previewRe.hasMatch('/assets/themes/${theme.preview}')) return null;
   final path = '${_previewDir(ctx)}/${theme.preview}';
-  return FileSystemEntity.typeSync(path, followLinks: false) == FileSystemEntityType.file ? path : null;
+  return FileSystemEntity.typeSync(path, followLinks: false) == FileSystemEntityType.file && cachedWallpaperProblem(path) == null ? path : null;
 }
 
 /// The cached preview of [theme], downloaded first when missing or older
@@ -135,13 +135,13 @@ Future<String?> omarchyPreview(Ctx ctx, OmarchyTheme theme) async {
   final have = type == FileSystemEntityType.file;
   if (have) {
     final age = ctx.clock().difference(File(path).lastModifiedSync());
-    if (!age.isNegative && age < previewTtl) return path;
+    if (!age.isNegative && age < previewTtl && cachedWallpaperProblem(path) == null) return path;
   }
   final reply = await netFetch(
     NetRequest(Uri.parse('$omarchySite/assets/themes/${theme.preview}'), hosts: _hosts, maxBytes: maxPreviewBytes),
   );
   final data = reply?.status == 200 ? reply!.body : null;
-  if (data == null || !isImageData(data) || imageBytesProblem(data) != null) return have ? path : null;
+  if (data == null || wallpaperBytesProblem(data) != null) return have && cachedWallpaperProblem(path) == null ? path : null;
   try {
     privateDir(ctx.paths.cache, create: true); // made 0700 first, not by the nested create
     writeAtomic(path, data);

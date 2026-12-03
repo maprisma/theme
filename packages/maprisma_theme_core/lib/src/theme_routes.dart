@@ -41,7 +41,7 @@ Map<String, dynamic> themeJson(
   Map<String, String>? chosen,
   String? currentBg,
 }) {
-  final preview = t.preview != null && imageSizeProblem(t.preview!) == null ? t.preview : null;
+  final preview = t.preview != null && cachedWallpaperProblem(t.preview!) == null ? t.preview : null;
   final isCurrent = t.slug == current;
   return {
     'slug': t.slug,
@@ -126,7 +126,7 @@ Map<String, Handler> themeRoutes(Ctx ctx) => {
       'themes': [
         for (final t in orderThemes(ctx.themes(), favorites, ctx.lists.recent, s['sort'] as String))
           (() {
-            final preview = t.preview != null && imageSizeProblem(t.preview!) == null ? t.preview : null;
+            final preview = t.preview != null && cachedWallpaperProblem(t.preview!) == null ? t.preview : null;
             final isCurrent = t.slug == current;
             final walls = preview == null
                 ? const <String>[]

@@ -151,11 +151,11 @@ final class Wallhaven {
   Future<String?> thumb(WebWallpaper w) async {
     final path = thumbPath(w);
     if (FileSystemEntity.typeSync(path, followLinks: false) == FileSystemEntityType.file) {
-      return imageSizeProblem(path) == null ? path : null;
+      return cachedWallpaperProblem(path) == null ? path : null;
     }
     if (!thumbRe.hasMatch(w.thumb)) return null;
     final data = await fetch(w.thumb, maxThumbBytes, const Duration(seconds: 15));
-    if (data == null || !isImageData(data) || imageBytesProblem(data) != null) return null;
+    if (data == null || wallpaperBytesProblem(data) != null) return null;
     writeAtomic(path, data);
     _prune('$cacheDir/thumbs', maxThumbsCached);
     return path;

@@ -91,12 +91,12 @@ List<String> names(Map<String, dynamic> listing, {bool? hidden}) => [
 void main() {
   group('images', () {
     test('header sizes and limits', () {
-      expect(imageBytesProblem(validPng), isNull);
-      expect(imageBytesProblem(png(width: 20000, height: 10)), contains('too large'));
-      expect(imageBytesProblem(png(width: 10000, height: 10000)), contains('too large'));
-      expect(imageBytesProblem(jpeg(1920, 1080)), isNull);
-      expect(imageBytesProblem(jpeg(17000, 100)), contains('17000×100'));
-      expect(imageBytesProblem(Uint8List.fromList(ascii.encode('<svg></svg>'))), unsupportedImage);
+      expect(wallpaperBytesProblem(validPng), isNull);
+      expect(wallpaperBytesProblem(png(width: 20000, height: 10)), contains('too large'));
+      expect(wallpaperBytesProblem(png(width: 10000, height: 10000)), contains('too large'));
+      expect(wallpaperBytesProblem(scanJpeg()), isNull);
+      expect(wallpaperBytesProblem(scanJpeg()..[27] = 17000 >> 8..[28] = 17000 & 255), contains('17000×16'));
+      expect(wallpaperBytesProblem(Uint8List.fromList(ascii.encode('<svg></svg>'))), 'wallpapers must be JPEG, PNG or still WebP');
       expect(imageExtension(jpeg(1, 1)), '.jpg');
       expect(imageExtension(tinyPng), '.png');
       expect(imageExtension(ascii.encode('GIF89a......')), '.gif');
@@ -118,7 +118,6 @@ void main() {
         final ztxt = png(extra: [_chunk('zTXt', [...ascii.encode('Comment'), 0, 0, ..._zlib(3 << 20)])]);
         expect(ztxt.length, lessThan(16 * 1024));
         expect(wallpaperBytesProblem(ztxt), 'image has too much metadata');
-        expect(imageBytesProblem(ztxt), 'image has too much metadata');
         final itxt = png(extra: [_chunk('iTXt', [...ascii.encode('XML'), 0, 1, 0, ...ascii.encode('en'), 0, 0, ..._zlib(3 << 20)])]);
         expect(itxt.length, lessThan(16 * 1024));
         expect(wallpaperBytesProblem(itxt), 'image has too much metadata');
@@ -137,7 +136,6 @@ void main() {
           _chunk('iTXt', [...ascii.encode('Title'), 0, 0, 0, 0, 0, ...ascii.encode('plain')]),
         ]);
         expect(wallpaperBytesProblem(iccp), isNull);
-        expect(imageBytesProblem(iccp), isNull);
         expect(wallpaperBytesProblem(validPng), isNull);
       });
 
@@ -147,7 +145,7 @@ void main() {
         expect(wallpaperBytesProblem(png(extra: [_chunk('zTXt', [...ascii.encode('k'), 0, 0, ...z, 1, 2, 3, 4])])), 'damaged PNG');
         expect(wallpaperBytesProblem(png(extra: [_chunk('zTXt', [...ascii.encode('k'), 0, 0, ...List.filled(64, 9)])])), 'damaged PNG');
         expect(wallpaperBytesProblem(png(extra: [_chunk('acTL', [0, 0, 0, 2, 0, 0, 0, 0])])), 'animated PNG is not supported');
-        expect(imageBytesProblem(png(extra: [_chunk('fcTL', List.filled(26, 0))])), 'animated PNG is not supported');
+        expect(wallpaperBytesProblem(png(extra: [_chunk('fcTL', List.filled(26, 0))])), 'animated PNG is not supported');
         expect(wallpaperBytesProblem(Uint8List.fromList([...validPng, ...List.filled(3 << 20, 0)])), 'image has too much metadata');
         expect(wallpaperBytesProblem(Uint8List.fromList([...validPng, ...List.filled(1024, 0)])), isNull);
       });
@@ -161,7 +159,6 @@ void main() {
         expect(wallpaperBytesProblem(scanJpeg(scans: 64)), isNull);
         expect(wallpaperBytesProblem(scanJpeg(scans: 65)), 'JPEG has too many scans');
         expect(wallpaperBytesProblem(jpeg(16, 16)), 'unreadable image'); // no image data at all
-        expect(imageBytesProblem(scanJpeg(scans: 65)), isNull); // lists read headers only
       });
 
       test('WebP: unknown chunks and data past the RIFF size count', () {
@@ -194,7 +191,6 @@ void main() {
 
       test('only JPEG, PNG and still WebP go to the desktop', () {
         final gif = Uint8List.fromList([...ascii.encode('GIF89a'), 1, 0, 1, 0, 0, 0, 0, 0x2c, 0, 0, 0, 0, 1, 0, 1, 0, 0, 2, 0, 0x3b]);
-        expect(imageBytesProblem(gif), isNull);
         expect(wallpaperBytesProblem(gif), 'wallpapers must be JPEG, PNG or still WebP');
         final bmp = Uint8List.fromList([...ascii.encode('BM'), ...List.filled(12, 0), 40, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, ...List.filled(30, 0)]);
         expect(wallpaperBytesProblem(bmp), 'wallpapers must be JPEG, PNG or still WebP');
@@ -217,6 +213,20 @@ void main() {
         expect(wallpaperBytesProblem(scanJpeg(segments: [[0xff, 0xd8]])), isNotNull); // a second SOI
         final twoSof = Uint8List.fromList([...scanJpeg().sublist(0, scanJpeg().length - 2), 0xff, 0xc2, 0, 11, 8, 0x40, 0, 0x40, 0, 1, 1, 0x11, 0, 0xff, 0xd9]);
         expect(wallpaperBytesProblem(twoSof), 'unreadable image');
+      });
+
+      test('strict headers: SOF length, one PLTE/tRNS before IDAT, VP8 key frames', () {
+        final shortSof = scanJpeg()..[23] = 6; // SOF0 length 6: no component count
+        expect(wallpaperBytesProblem(shortSof), isNotNull);
+        expect(wallpaperBytesProblem(png(extra: [_chunk('PLTE', List.filled(6, 0)), _chunk('PLTE', List.filled(6, 0))])), 'damaged PNG');
+        final afterIdat = Uint8List.fromList([...validPng.sublist(0, validPng.length - 12), ..._chunk('tRNS', [0, 0]), ...validPng.sublist(validPng.length - 12)]);
+        expect(wallpaperBytesProblem(afterIdat), 'damaged PNG');
+        List<int> vp8(List<int> frame) => [...ascii.encode('VP8 '), frame.length, 0, 0, 0, ...frame];
+        Uint8List lossy(List<int> chunk) =>
+            Uint8List.fromList([...ascii.encode('RIFF'), (4 + chunk.length) & 255, (4 + chunk.length) >> 8, 0, 0, ...ascii.encode('WEBP'), ...chunk]);
+        expect(wallpaperBytesProblem(lossy(vp8([0x10, 0, 0, 0x9d, 0x01, 0x2a, 16, 0, 16, 0]))), isNull);
+        expect(wallpaperBytesProblem(lossy(vp8([0x11, 0, 0, 0x9d, 0x01, 0x2a, 16, 0, 16, 0]))), isNotNull); // not a key frame
+        expect(wallpaperBytesProblem(lossy(vp8([0x10, 0, 0, 0x9d, 0x01, 0x2b, 16, 0, 16, 0]))), isNotNull); // no start code
       });
 
       test('pictures the app decodes itself pass the same walk', () {
@@ -346,6 +356,17 @@ void main() {
       await expectLater(env.core.call('wallpapers.preview', {'path': bomb}), throwsA(isA<RouteError>()));
       expect(env.desktop.calls, isEmpty);
       expect(env.desktop.wallpaper(), current);
+    });
+
+    test('lists walk the whole picture as the desktop hand-off does (cached per file)', () async {
+      final dir = addTheme(env, 'nord', wallpapers: ['a.png']);
+      final scans = '$dir/backgrounds/b.jpg';
+      File(scans).writeAsBytesSync(scanJpeg(scans: 65));
+      final listed = {for (final w in (await list(env, 'nord'))['wallpapers'] as List) w['name']: w['problem']};
+      expect(listed, {'a.png': null, 'b.jpg': 'JPEG has too many scans'});
+      expect(flipWallpapers(env.core.ctx, env.core.ctx.theme('nord'), isCurrent: false), ['$dir/backgrounds/a.png']);
+      File(scans).writeAsBytesSync(scanJpeg(scans: 3)); // changed: walked again
+      expect(cachedWallpaperProblem(scans), isNull);
     });
 
     test('a GIF in a theme folder is listed with the reason and left out of the flip', () async {

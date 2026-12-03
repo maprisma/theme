@@ -1,4 +1,5 @@
 import 'i18n.dart';
+import 'posix.dart';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -27,7 +28,7 @@ const heifMaxMetaBytes = 4 * 1024 * 1024;
 
 String get unsupportedImage => tr("not a supported image (JPG, PNG, WebP, GIF, BMP)");
 
-/// A seekable byte source: a file opened for reading or bytes in memory.
+/// A seekable byte source: bytes in memory.
 abstract class _Source {
   int get pos;
   set pos(int value);
@@ -54,19 +55,6 @@ final class _BytesSource extends _Source {
     _pos = end;
     return out;
   }
-}
-
-final class _FileSource extends _Source {
-  _FileSource(this.raf) : length = raf.lengthSync();
-  final RandomAccessFile raf;
-  @override
-  final int length;
-  @override
-  int get pos => raf.positionSync();
-  @override
-  set pos(int value) => raf.setPositionSync(value < 0 ? 0 : value);
-  @override
-  Uint8List read(int n) => n <= 0 ? Uint8List(0) : raf.readSync(n);
 }
 
 int _be(List<int> b, int start, int count) {
@@ -166,6 +154,7 @@ String? extensionForMime(String mime) => _mimeExts[mime.split(';').first.trim().
     final length = _be(lenBytes, 0, 2);
     if (length < 2) return null;
     if (code >= 0xC0 && code <= 0xCF && code != 0xC4 && code != 0xC8 && code != 0xCC) {
+      if (length < 8) return null; // precision, height, width and the component count
       final data = s.read(5);
       if (data.length < 5) return null;
       return (_be(data, 3, 2), _be(data, 1, 2), 1);
@@ -357,6 +346,7 @@ void _pngMetadata(_Source s, _Budget budget) {
   s.pos = 8;
   var texts = 0, chunks = 0;
   var idat = false;
+  final seen = <String>{};
   while (true) {
     chunks++;
     if (chunks > pngMaxChunks) throw _Refused(tr("PNG has too many chunks"));
@@ -370,7 +360,7 @@ void _pngMetadata(_Source s, _Budget budget) {
     if (_pngAnimationChunks.contains(kind)) throw _Refused(tr("animated PNG is not supported"));
     final spec = switch (kind) {
       'IHDR' => chunks == 1 && length == 13,
-      'PLTE' || 'tRNS' => length <= _pngMaxPalette,
+      'PLTE' || 'tRNS' => length <= _pngMaxPalette && !idat && seen.add(kind), // once, before the image data
       'IEND' => length == 0 && idat,
       _ => chunks > 1,
     };
@@ -447,6 +437,7 @@ void _jpegMetadata(Uint8List d, _Budget budget) {
     if (marker >= 0xc0 && marker <= 0xcf && marker != 0xc4 && marker != 0xc8 && marker != 0xcc) {
       frames++;
       if (frames > 1) throw _Refused(_unreadable); // one frame header, the one whose size was checked
+      if (_be(d, pos + 2, 2) < 8) throw _Refused(_unreadable);
     }
     final length = _be(d, pos + 2, 2);
     final end = pos + 2 + length;
@@ -506,7 +497,10 @@ void _webpMetadata(Uint8List d, _Budget budget) {
     } else if (kind == 'VP8 ' || kind == 'VP8L') {
       if (frame != null) throw _Refused(_unreadable);
       if (kind == 'VP8 ') {
-        if (size < 10) throw _Refused(_unreadable);
+        // a key frame: its start code before the size
+        if (size < 10 || d[body] & 1 != 0 || d[body + 3] != 0x9d || d[body + 4] != 0x01 || d[body + 5] != 0x2a) {
+          throw _Refused(_unreadable);
+        }
         frame = (_le(d, body + 6, 2) & 0x3FFF, _le(d, body + 8, 2) & 0x3FFF);
       } else {
         if (size < 5 || d[body] != 0x2f) throw _Refused(_unreadable);
@@ -574,12 +568,9 @@ String? _sizeVerdict((int, int, int)? size, String? meta) {
   return null;
 }
 
-/// [full]: also walk a JPEG's or WebP's whole file (the source must be in memory), as the
-/// checks before a wallpaper goes to the desktop do; a PNG is always walked to its end.
-/// [wallpaper] (implied by [full]): only JPEG, PNG and WebP pass.
-String? _check(_Source s, {bool full = false, bool wallpaper = false}) {
-  s.pos = 0;
-  if ((full || wallpaper) && !_wallpaperType(s.read(12))) return _notWallpaperType;
+/// The one image check (JPEG, PNG or still WebP only, walked to its end; the source is in memory).
+String? _check(_BytesSource s) {
+  if (!_wallpaperType(s.read(12))) return _notWallpaperType;
   s.pos = 0;
   final size = _headerSize(s);
   s.pos = 0;
@@ -590,9 +581,9 @@ String? _check(_Source s, {bool full = false, bool wallpaper = false}) {
     try {
       if (isPng(head)) {
         _pngMetadata(s, budget);
-      } else if (full && s is _BytesSource && _startsWith(head, const [0xff, 0xd8, 0xff])) {
+      } else if (_startsWith(head, const [0xff, 0xd8, 0xff])) {
         _jpegMetadata(s.data, budget);
-      } else if (full && s is _BytesSource && _ascii(head, 0, 'RIFF') && _ascii(head, 8, 'WEBP')) {
+      } else {
         _webpMetadata(s.data, budget);
       }
     } on _Refused catch (e) {
@@ -602,28 +593,32 @@ String? _check(_Source s, {bool full = false, bool wallpaper = false}) {
   return _sizeVerdict(size, meta);
 }
 
-/// Why the image at [path] must not be decoded, or null when its header
-/// declares a sane size (and, for a PNG, its metadata is within budget).
-/// Only a regular file is read (a FIFO or device named as an image is refused).
-/// [wallpaper]: for wallpaper lists, also refuse what [wallpaperProblem] never lets through
-/// by type (GIF, BMP, anything but JPEG, PNG and WebP); the full walk waits for the hand-off.
-String? imageSizeProblem(String path, {bool wallpaper = false}) {
-  RandomAccessFile? raf;
+String get _tooLarge => tr("image too large (max 50 MiB)");
+
+/// Why the picture at [path] must not be shown or handed to the desktop, or null: the one rule
+/// for every picture the app or the desktop decodes (wallpapers, theme previews, downloads).
+/// The desktop gets the original file (not a cleaned copy), so: JPEG, PNG or still WebP only
+/// (as the Omarchy plugin), at most [maxBackgroundBytes], the header's size within the caps, and
+/// walked to its end (metadata within [maxImageMetadata], at most [maxJpegScans] scans, no
+/// animation). Only a regular file is read, opened non-blocking and checked on the descriptor
+/// (a FIFO swapped in is refused, never waited on). Every backend's setWallpaper runs it right
+/// before the desktop call; lists use [cachedWallpaperProblem].
+String? wallpaperProblem(String path) {
   try {
-    if (FileStat.statSync(path).type != FileSystemEntityType.file) return _unreadable;
-    raf = File(path).openSync();
-    return _check(_FileSource(raf), wallpaper: wallpaper);
+    final stat = FileStat.statSync(path);
+    if (stat.type != FileSystemEntityType.file) return _unreadable;
+    if (stat.size > maxBackgroundBytes) return _tooLarge;
   } on FileSystemException {
     return _unreadable;
-  } on RangeError {
-    return _unreadable;
-  } finally {
-    raf?.closeSync();
   }
+  final data = Posix.instance.readRegular(path, maxBackgroundBytes);
+  if (data == null) return _unreadable; // gone, not a regular file now, or grown past the cap
+  return wallpaperBytesProblem(data);
 }
 
-/// [imageSizeProblem] for image bytes.
-String? imageBytesProblem(Uint8List data) {
+/// [wallpaperProblem] for the bytes of a picture.
+String? wallpaperBytesProblem(Uint8List data) {
+  if (data.length > maxBackgroundBytes) return _tooLarge;
   try {
     return _check(_BytesSource(data));
   } on RangeError {
@@ -631,38 +626,29 @@ String? imageBytesProblem(Uint8List data) {
   }
 }
 
-/// Why the picture at [path] must not be handed to the desktop as its wallpaper, or null. The
-/// desktop gets the original file (not a cleaned copy), so on top of [imageSizeProblem]: JPEG,
-/// PNG or still WebP only (as the Omarchy plugin), at most [maxBackgroundBytes], and walked to
-/// its end (metadata within [maxImageMetadata], at most [maxJpegScans] scans, no animation,
-/// nothing hidden after the image). Every backend's setWallpaper runs it right before the
-/// desktop call; pictures the app decodes itself (colours from a wallpaper, previews, added and
-/// downloaded wallpapers) pass it too.
-String? wallpaperProblem(String path) {
-  RandomAccessFile? raf;
+/// [wallpaperProblem], remembered per file (path, size, modification time) for the lists that
+/// are read again and again: each picture is walked once while it stays the same. At most
+/// [_maxChecks] are remembered; then the oldest go.
+final _checks = <String, (int, int, String?)>{};
+const _maxChecks = 8192;
+
+String? cachedWallpaperProblem(String path) {
+  final FileStat st;
   try {
-    if (FileStat.statSync(path).type != FileSystemEntityType.file) return _unreadable;
-    raf = File(path).openSync();
-    final length = raf.lengthSync();
-    if (length > maxBackgroundBytes) return tr("image too large (max 50 MiB)");
-    final data = raf.readSync(length + 1);
-    if (data.length > maxBackgroundBytes) return tr("image too large (max 50 MiB)");
-    return wallpaperBytesProblem(data);
+    st = FileStat.statSync(path);
   } on FileSystemException {
     return _unreadable;
-  } finally {
-    raf?.closeSync();
   }
-}
-
-/// [wallpaperProblem] for the bytes of a picture.
-String? wallpaperBytesProblem(Uint8List data) {
-  if (data.length > maxBackgroundBytes) return tr("image too large (max 50 MiB)");
-  try {
-    return _check(_BytesSource(data), full: true);
-  } on RangeError {
-    return _unreadable;
+  final key = (st.size, st.modified.microsecondsSinceEpoch);
+  final known = _checks[path];
+  if (known != null && known.$1 == key.$1 && known.$2 == key.$2) return known.$3;
+  final problem = wallpaperProblem(path);
+  _checks.remove(path);
+  _checks[path] = (key.$1, key.$2, problem);
+  while (_checks.length > _maxChecks) {
+    _checks.remove(_checks.keys.first);
   }
+  return problem;
 }
 
 // --- HEIC / HEIF -----------------------------------------------------------------

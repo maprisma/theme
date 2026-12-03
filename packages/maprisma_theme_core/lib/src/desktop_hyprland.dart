@@ -117,7 +117,9 @@ final class HyprlandDesktop extends DesktopBase {
       try {
         writeText(file, css, mode: _modeOf(file), followLink: true);
         final gtkCss = File('$dir/gtk.css');
-        final text = gtkCss.existsSync() ? gtkCss.readAsStringSync() : '';
+        final exists = FileSystemEntity.typeSync(gtkCss.path) != FileSystemEntityType.notFound;
+        final text = exists ? readSmall(gtkCss.path) : '';
+        if (text == null) return false; // not a regular file, or too large to be the user's gtk.css
         if (!RegExp(r'''@import\s+(url\()?["']?colors\.css''').hasMatch(text)) {
           writeText(gtkCss.path, "@import 'colors.css';\n$text", mode: _modeOf(gtkCss.path), followLink: true);
         }
@@ -647,8 +649,9 @@ final class HyprlandDesktop extends DesktopBase {
         mode: _modeOf(hyprThemeLua),
         followLink: true,
       );
-      final user = File(hyprUserLua);
-      final text = user.existsSync() ? user.readAsStringSync() : '-- Personal Hyprland settings, loaded last (from hyprland.lua)\n';
+      final exists = FileSystemEntity.typeSync(hyprUserLua) != FileSystemEntityType.notFound;
+      final text = exists ? readSmall(hyprUserLua) : '-- Personal Hyprland settings, loaded last (from hyprland.lua)\n';
+      if (text == null) return false; // not a regular file, or too large
       if (!text.contains('require, "hypr-theme")')) {
         writeText(hyprUserLua, '${text.endsWith('\n') ? text : '$text\n'}\n$requireLine\n', mode: _modeOf(hyprUserLua), followLink: true);
       }

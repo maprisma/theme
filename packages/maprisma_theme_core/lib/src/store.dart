@@ -70,8 +70,9 @@ void writeAtomic(String path, List<int> bytes, {int mode = 384 /* 0600 */, bool?
     if (mode == 384) _chmod(dir.path, 448 /* 0700 */);
   }
   final tmp = File('${dir.path}/.${file.uri.pathSegments.last}.$pid.${_random.nextInt(1 << 32)}.tmp');
+  // Before the try: a temporary path that exists already is never ours to delete.
+  if (!Posix.instance.writeNewPrivate(tmp.path, bytes)) throw FileSystemException('could not write', tmp.path);
   try {
-    if (!Posix.instance.writeNewPrivate(tmp.path, bytes)) throw FileSystemException('could not write', tmp.path);
     if (mode != 384) _chmod(tmp.path, mode);
     tmp.renameSync(path);
   } catch (_) {

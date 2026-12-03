@@ -3,7 +3,7 @@
 // KDE and COSMIC while Maprisma Theme has the desktop's blur on.
 import 'dart:convert';
 import 'dart:io';
-import 'dart:math';
+import 'store.dart';
 
 const _maxBytes = 4096;
 
@@ -47,19 +47,8 @@ void writeThemeBlurFlag(bool on, Map<String, String> environment) {
     }
     if (settings['theme_blur'] == on) return;
     settings['theme_blur'] = on;
-    final tmp = File('$path.$pid.${Random().nextInt(1 << 32)}.tmp');
-    tmp.createSync(exclusive: true);
-    try {
-      tmp.writeAsStringSync('${const JsonEncoder.withIndent('  ').convert(settings)}\n', flush: true);
-      tmp.renameSync(path);
-    } on Object {
-      try {
-        tmp.deleteSync();
-      } on Object {
-        // gone already
-      }
-      rethrow;
-    }
+    // A private temporary file (secure name, O_EXCL, never through a link), then 0644 and rename.
+    writeText(path, '${const JsonEncoder.withIndent('  ').convert(settings)}\n', mode: 420, followLink: false);
   } on Object {
     // ignored: the blur itself changed
   }

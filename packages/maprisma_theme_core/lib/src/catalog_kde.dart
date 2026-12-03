@@ -172,7 +172,7 @@ String _previewPath(Ctx ctx, int id) => '${ctx.paths.cache}/previews/kde-store-$
 
 String? cachedKdePreview(Ctx ctx, int id) {
   final path = _previewPath(ctx, id);
-  return FileSystemEntity.typeSync(path, followLinks: false) == FileSystemEntityType.file ? path : null;
+  return FileSystemEntity.typeSync(path, followLinks: false) == FileSystemEntityType.file && cachedWallpaperProblem(path) == null ? path : null;
 }
 
 /// The cached preview of theme [id], downloaded when missing or older than a
@@ -182,13 +182,13 @@ Future<String?> kdePreview(Ctx ctx, int id) async {
   final have = FileSystemEntity.typeSync(path, followLinks: false) == FileSystemEntityType.file;
   if (have) {
     final age = ctx.clock().difference(File(path).lastModifiedSync());
-    if (!age.isNegative && age < previewTtl) return path;
+    if (!age.isNegative && age < previewTtl && cachedWallpaperProblem(path) == null) return path;
   }
   final url = (await kdeEntry(id)).previewUrl;
   if (url == null) return have ? path : null;
   final reply = await netFetch(NetRequest(url, hosts: {_imageHost}, maxBytes: maxPreviewBytes));
   final data = reply?.status == 200 ? reply!.body : null;
-  if (data == null || !isImageData(data) || imageBytesProblem(data) != null) return have ? path : null;
+  if (data == null || wallpaperBytesProblem(data) != null) return have && cachedWallpaperProblem(path) == null ? path : null;
   try {
     privateDir(ctx.paths.cache, create: true);
     writeAtomic(path, data);

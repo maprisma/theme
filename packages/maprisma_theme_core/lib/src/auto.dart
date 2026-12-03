@@ -371,7 +371,7 @@ Future<bool> _show(Ctx ctx, String path, {bool remember = false}) async {
   final current = currentBackground(ctx);
   if (current == path && File(current!).existsSync()) return true;
   // never hand the desktop an image it would have to decode at a huge size
-  if (imageSizeProblem(path, wallpaper: true) != null) return false;
+  if (cachedWallpaperProblem(path) != null) return false;
   return setBackground(ctx, path, remember: remember);
 }
 

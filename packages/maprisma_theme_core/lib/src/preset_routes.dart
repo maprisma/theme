@@ -177,11 +177,11 @@ Map<String, Handler> presetRoutes(Ctx ctx) {
         if (wallpaper == null && theme != null && slug == current) {
           wallpaper = currentBackground(ctx);
         }
-        if (wallpaper != null && imageSizeProblem(wallpaper, wallpaper: true) != null) {
+        if (wallpaper != null && cachedWallpaperProblem(wallpaper) != null) {
           wallpaper = null;
         }
         var preview = theme?.preview;
-        if (preview != null && imageSizeProblem(preview) != null) {
+        if (preview != null && cachedWallpaperProblem(preview) != null) {
           preview = null;
         }
         if (theme != null && !colors.containsKey(theme.slug)) {
