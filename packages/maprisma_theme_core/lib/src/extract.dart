@@ -6,143 +6,34 @@ import 'dart:typed_data';
 import 'package:image/image.dart' as img;
 
 import 'colors.dart';
+import 'images.dart';
 import 'posix.dart';
 
 /// Pictures read by the custom module (colors from a wallpaper, the
-/// preview's background): a regular file of at most [maxImageBytes], its
-/// header checked before anything is decoded (theme_core.image_size_problem),
-/// and the colors a theme takes from it (theme_custom.palette_from_pixels).
+/// preview's background): a regular file of at most [maxImageBytes], checked
+/// by images.dart's [wallpaperBytesProblem] before anything is decoded (the
+/// same walk a wallpaper passes before the desktop gets it), and the colors a
+/// theme takes from it (theme_custom.palette_from_pixels).
 
-const maxImageBytes = 50 * 1024 * 1024;
-const maxImageSide = 16384;
-const maxImagePixels = 64000000;
-const _pngMaxTextChunks = 32;
-const _pngMaxCompressedMetadata = 32 * 1024;
-const _pngMaxChunks = 1000000;
+const maxImageBytes = maxBackgroundBytes;
 
-/// The kind of picture by its first bytes: png, jpeg, gif, bmp, webp; else null.
-String? imageKind(Uint8List b) {
-  bool at(int i, List<int> sig) {
-    if (b.length < i + sig.length) return false;
-    for (var k = 0; k < sig.length; k++) {
-      if (b[i + k] != sig[k]) return false;
-    }
-    return true;
-  }
+/// The kind of picture by its first bytes: png, jpeg, webp (what the checks let through); else null.
+String? imageKind(Uint8List b) => switch (imageExtension(b)) {
+  '.png' => 'png',
+  '.jpg' => 'jpeg',
+  '.webp' => 'webp',
+  _ => null,
+};
 
-  if (at(0, const [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])) return 'png';
-  if (at(0, const [0xFF, 0xD8, 0xFF])) return 'jpeg';
-  if (at(0, 'GIF87a'.codeUnits) || at(0, 'GIF89a'.codeUnits)) return 'gif';
-  if (at(0, 'BM'.codeUnits)) return 'bmp';
-  if (at(0, 'RIFF'.codeUnits) && at(8, 'WEBP'.codeUnits)) return 'webp';
-  return null;
-}
-
-int _be32(Uint8List b, int i) => (b[i] << 24) | (b[i + 1] << 16) | (b[i + 2] << 8) | b[i + 3];
-int _be16(Uint8List b, int i) => (b[i] << 8) | b[i + 1];
-int _le16(Uint8List b, int i) => b[i] | (b[i + 1] << 8);
-int _le24(Uint8List b, int i) => b[i] | (b[i + 1] << 8) | (b[i + 2] << 16);
-int _le32s(Uint8List b, int i) => ByteData.sublistView(b, i, i + 4).getInt32(0, Endian.little);
-
-/// (width, height) the header declares, or null when it cannot be read.
-(int, int)? _headerSize(Uint8List b, String kind) {
-  try {
-    switch (kind) {
-      case 'png':
-        if (b.length < 24 || String.fromCharCodes(b.sublist(12, 16)) != 'IHDR') return null;
-        return (_be32(b, 16), _be32(b, 20));
-      case 'gif':
-        return b.length < 10 ? null : (_le16(b, 6), _le16(b, 8));
-      case 'bmp':
-        return b.length < 26 ? null : (_le32s(b, 18).abs(), _le32s(b, 22).abs());
-      case 'webp':
-        if (b.length < 30) return null;
-        final chunk = String.fromCharCodes(b.sublist(12, 16));
-        if (chunk == 'VP8 ') return (_le16(b, 26) & 0x3fff, _le16(b, 28) & 0x3fff);
-        if (chunk == 'VP8L') {
-          final b0 = b[21], b1 = b[22], b2 = b[23], b3 = b[24];
-          return (1 + (b0 | ((b1 & 0x3f) << 8)), 1 + ((b1 >> 6) | (b2 << 2) | ((b3 & 0x0f) << 10)));
-        }
-        if (chunk == 'VP8X') return (1 + _le24(b, 24), 1 + _le24(b, 27));
-        return null;
-      case 'jpeg':
-        var i = 2;
-        while (i + 9 < b.length) {
-          if (b[i] != 0xFF) return null;
-          final marker = b[i + 1];
-          if (marker == 0xFF) {
-            i++;
-            continue;
-          }
-          if (marker == 0xD8 || marker == 0x01 || (marker >= 0xD0 && marker <= 0xD7)) {
-            i += 2;
-            continue;
-          }
-          final length = _be16(b, i + 2);
-          if (length < 2) return null;
-          if (marker >= 0xC0 && marker <= 0xCF && marker != 0xC4 && marker != 0xC8 && marker != 0xCC) {
-            return (_be16(b, i + 7), _be16(b, i + 5));
-          }
-          i += 2 + length;
-        }
-        return null;
-    }
-  } on RangeError {
-    return null;
-  }
-  return null;
-}
-
-/// Why a PNG's metadata must not reach a decoder, or null (chunk headers only).
-String? _pngMetadataProblem(Uint8List b) {
-  var i = 8, chunks = 0, texts = 0, compressed = 0;
-  while (true) {
-    if (++chunks > _pngMaxChunks) return tr("PNG has too many chunks");
-    if (i + 8 > b.length) return tr("damaged PNG");
-    final length = _be32(b, i);
-    final kind = String.fromCharCodes(b.sublist(i + 4, i + 8));
-    if (length > 0x7FFFFFFF) return tr("damaged PNG");
-    final start = i + 8;
-    if (kind == 'tEXt' || kind == 'zTXt' || kind == 'iTXt') {
-      texts++;
-      if (kind == 'zTXt') {
-        compressed += length;
-      } else if (kind == 'iTXt') {
-        final int end = math.min<int>(b.length, start + math.min<int>(length, 81));
-        final keyword = b.sublist(math.min<int>(start, end), end);
-        final nul = keyword.indexOf(0);
-        if (nul >= 0 && nul + 1 < keyword.length && keyword[nul + 1] == 1) compressed += length;
-      }
-    } else if (kind == 'iCCP') {
-      compressed += length;
-    }
-    if (texts > _pngMaxTextChunks) return tr("PNG has too many text chunks");
-    if (compressed > _pngMaxCompressedMetadata) return tr("PNG has too much compressed metadata");
-    if (kind == 'IEND') return null;
-    i = start + length + 4;
-  }
-}
-
-/// Why these image bytes must not be decoded, or null when the header
-/// declares a sane size (16384 px per side, 64 MP).
-String? headerSizeProblem(Uint8List bytes) {
-  final kind = imageKind(bytes);
-  if (kind == null) return tr("not a supported image (JPG, PNG, WebP, GIF, BMP)");
-  final size = _headerSize(bytes, kind);
-  if (size == null) return tr("unreadable image");
-  final (w, h) = size;
-  if (w <= 0 || h <= 0) return tr("image has no size");
-  if (w > maxImageSide || h > maxImageSide || w * h > maxImagePixels) return trf("image too large to show ({0}×{1})", [w, h]);
-  if (kind == 'png') return _pngMetadataProblem(bytes);
-  return null;
-}
+/// Why these image bytes must not be decoded, or null ([wallpaperBytesProblem]).
+String? headerSizeProblem(Uint8List bytes) => wallpaperBytesProblem(bytes);
 
 /// The bytes of a picture that is safe to decode, or throws [FormatException]
-/// with the reason (missing, not a regular file, too large, bad header).
+/// with the reason (missing, not a regular file, too large, bad picture).
 Uint8List readCheckedImage(String path) {
   final bytes = Posix.instance.readRegular(path, maxImageBytes);
   if (bytes == null) throw FormatException(tr("cannot read the image (missing, not a file, or over 50 MiB)"));
-  final problem = headerSizeProblem(bytes);
+  final problem = wallpaperBytesProblem(bytes);
   if (problem != null) throw FormatException(problem);
   return bytes;
 }
@@ -153,8 +44,6 @@ img.Image? decodeChecked(Uint8List bytes) {
   final img.Decoder decoder = switch (imageKind(bytes)) {
     'png' => img.PngDecoder(),
     'jpeg' => img.JpegDecoder(),
-    'gif' => img.GifDecoder(),
-    'bmp' => img.BmpDecoder(),
     'webp' => img.WebPDecoder(),
     _ => throw FormatException(tr("not a supported image")),
   };

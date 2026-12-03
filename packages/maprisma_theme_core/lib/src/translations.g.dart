@@ -1461,7 +1461,9 @@ const translationCatalogs = <String, Map<String, String>>{
     "Tiling is off (All Workspaces): layout presets and split ratios still apply to Hyprland workspaces; window limits and overflow wait until Tiling active is on.": "Tiling is off (All Workspaces): layout presets and split ratios still apply to Hyprland workspaces; window limits and overflow wait until Tiling active is on.",
     "image has too much metadata": "image has too much metadata",
     "animated PNG is not supported": "animated PNG is not supported",
-    "JPEG has too many scans": "JPEG has too many scans"
+    "JPEG has too many scans": "JPEG has too many scans",
+    "wallpapers must be JPEG, PNG or still WebP": "wallpapers must be JPEG, PNG or still WebP",
+    "animated WebP is not supported": "animated WebP is not supported"
   },
   "de": {
     "A key that applies this theme from anywhere": "Eine Taste, die dieses Theme von überall anwendet",
@@ -2924,7 +2926,9 @@ const translationCatalogs = <String, Map<String, String>>{
     "Tiling is off (All Workspaces): layout presets and split ratios still apply to Hyprland workspaces; window limits and overflow wait until Tiling active is on.": "Tiling ist aus (Alle Arbeitsbereiche): Layout-Presets und Aufteilungen gelten weiter für Hyprland-Arbeitsbereiche; Fenstergrenzen und Überlauf warten, bis „Tiling aktiv“ eingeschaltet ist.",
     "image has too much metadata": "Bild hat zu viele Metadaten",
     "animated PNG is not supported": "animierte PNGs werden nicht unterstützt",
-    "JPEG has too many scans": "JPEG hat zu viele Scans"
+    "JPEG has too many scans": "JPEG hat zu viele Scans",
+    "wallpapers must be JPEG, PNG or still WebP": "Hintergrundbilder müssen JPEG, PNG oder unbewegtes WebP sein",
+    "animated WebP is not supported": "animierte WebP-Bilder werden nicht unterstützt"
   },
   "fr": {
     "A key that applies this theme from anywhere": "Une touche qui applique ce thème de partout",
@@ -4387,7 +4391,9 @@ const translationCatalogs = <String, Map<String, String>>{
     "Tiling is off (All Workspaces): layout presets and split ratios still apply to Hyprland workspaces; window limits and overflow wait until Tiling active is on.": "Tiling désactivé (Tous les espaces) : les préréglages et ratios de partage s'appliquent toujours aux espaces Hyprland ; les limites et le débordement attendent l'activation de « Tiling actif ».",
     "image has too much metadata": "l’image a trop de métadonnées",
     "animated PNG is not supported": "les PNG animés ne sont pas pris en charge",
-    "JPEG has too many scans": "le JPEG a trop de passes (scans)"
+    "JPEG has too many scans": "le JPEG a trop de passes (scans)",
+    "wallpapers must be JPEG, PNG or still WebP": "les fonds d’écran doivent être en JPEG, PNG ou WebP fixe",
+    "animated WebP is not supported": "les WebP animés ne sont pas pris en charge"
   },
   "es": {
     "A key that applies this theme from anywhere": "Una tecla que aplica este tema desde cualquier lugar",
@@ -5850,7 +5856,9 @@ const translationCatalogs = <String, Map<String, String>>{
     "Tiling is off (All Workspaces): layout presets and split ratios still apply to Hyprland workspaces; window limits and overflow wait until Tiling active is on.": "Tiling desactivado (Todos los espacios): los diseños y proporciones siguen aplicándose a los espacios de Hyprland; los límites y el desbordamiento esperan hasta activar «Tiling activo».",
     "image has too much metadata": "la imagen tiene demasiados metadatos",
     "animated PNG is not supported": "los PNG animados no son compatibles",
-    "JPEG has too many scans": "el JPEG tiene demasiados escaneos"
+    "JPEG has too many scans": "el JPEG tiene demasiados escaneos",
+    "wallpapers must be JPEG, PNG or still WebP": "los fondos de pantalla deben ser JPEG, PNG o WebP fijo",
+    "animated WebP is not supported": "los WebP animados no son compatibles"
   },
   "it": {
     "A key that applies this theme from anywhere": "Un tasto che applica questo tema ovunque",
@@ -7313,7 +7321,9 @@ const translationCatalogs = <String, Map<String, String>>{
     "Tiling is off (All Workspaces): layout presets and split ratios still apply to Hyprland workspaces; window limits and overflow wait until Tiling active is on.": "Tiling disattivato (Tutti gli spazi): i preset di layout e le divisioni continuano ad applicarsi agli spazi Hyprland; limiti e overflow attendono l'attivazione di «Tiling attivo».",
     "image has too much metadata": "l’immagine ha troppi metadati",
     "animated PNG is not supported": "i PNG animati non sono supportati",
-    "JPEG has too many scans": "il JPEG ha troppe scansioni"
+    "JPEG has too many scans": "il JPEG ha troppe scansioni",
+    "wallpapers must be JPEG, PNG or still WebP": "gli sfondi devono essere JPEG, PNG o WebP statico",
+    "animated WebP is not supported": "i WebP animati non sono supportati"
   },
   "pt": {
     "A key that applies this theme from anywhere": "Uma tecla que aplica este tema de qualquer lugar",
@@ -8776,7 +8786,9 @@ const translationCatalogs = <String, Map<String, String>>{
     "Tiling is off (All Workspaces): layout presets and split ratios still apply to Hyprland workspaces; window limits and overflow wait until Tiling active is on.": "Tiling desativado (Todas as áreas): predefinições de layout e proporções continuam valendo para áreas do Hyprland; limites e excedente aguardam até «Tiling ativo» ser ligado.",
     "image has too much metadata": "a imagem tem metadados demais",
     "animated PNG is not supported": "PNG animado não é suportado",
-    "JPEG has too many scans": "o JPEG tem varreduras demais"
+    "JPEG has too many scans": "o JPEG tem varreduras demais",
+    "wallpapers must be JPEG, PNG or still WebP": "os papéis de parede devem ser JPEG, PNG ou WebP estático",
+    "animated WebP is not supported": "WebP animado não é suportado"
   },
   "nl": {
     "A key that applies this theme from anywhere": "Een toets die dit thema overal toepast",
@@ -10239,7 +10251,9 @@ const translationCatalogs = <String, Map<String, String>>{
     "Tiling is off (All Workspaces): layout presets and split ratios still apply to Hyprland workspaces; window limits and overflow wait until Tiling active is on.": "Tiling is uit (Alle werkruimtes): indelingen en verdelingen gelden nog wel voor Hyprland-werkruimtes; vensterlimieten en overloop wachten tot ‘Tiling actief’ aan staat.",
     "image has too much metadata": "afbeelding heeft te veel metadata",
     "animated PNG is not supported": "geanimeerde PNG wordt niet ondersteund",
-    "JPEG has too many scans": "JPEG heeft te veel scans"
+    "JPEG has too many scans": "JPEG heeft te veel scans",
+    "wallpapers must be JPEG, PNG or still WebP": "achtergronden moeten JPEG, PNG of stilstaande WebP zijn",
+    "animated WebP is not supported": "geanimeerde WebP wordt niet ondersteund"
   },
   "pl": {
     "A key that applies this theme from anywhere": "Klawisz, który stosuje ten motyw z dowolnego miejsca",
@@ -11702,6 +11716,8 @@ const translationCatalogs = <String, Map<String, String>>{
     "Tiling is off (All Workspaces): layout presets and split ratios still apply to Hyprland workspaces; window limits and overflow wait until Tiling active is on.": "Kafelkowanie jest wyłączone (Wszystkie obszary): układy i proporcje podziału nadal działają na obszarach Hyprland; limity okien i przepełnienie czekają na włączenie opcji „Kafelkowanie włączone”.",
     "image has too much metadata": "obraz ma za dużo metadanych",
     "animated PNG is not supported": "animowane PNG nie są obsługiwane",
-    "JPEG has too many scans": "JPEG ma za dużo skanów"
+    "JPEG has too many scans": "JPEG ma za dużo skanów",
+    "wallpapers must be JPEG, PNG or still WebP": "tapety muszą być w formacie JPEG, PNG lub nieruchomym WebP",
+    "animated WebP is not supported": "animowane WebP nie są obsługiwane"
   }
 };

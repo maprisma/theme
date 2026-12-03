@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build and install Maprisma Theme for this user (no sudo):
+# Build and install Maprisma Theme for this user (no root rights needed):
 #
 #   tools/install-local [--no-build]
 #

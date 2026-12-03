@@ -177,7 +177,7 @@ Map<String, Handler> presetRoutes(Ctx ctx) {
         if (wallpaper == null && theme != null && slug == current) {
           wallpaper = currentBackground(ctx);
         }
-        if (wallpaper != null && imageSizeProblem(wallpaper) != null) {
+        if (wallpaper != null && imageSizeProblem(wallpaper, wallpaper: true) != null) {
           wallpaper = null;
         }
         var preview = theme?.preview;

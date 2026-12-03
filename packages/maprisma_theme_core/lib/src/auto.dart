@@ -8,6 +8,7 @@
 library;
 
 import 'i18n.dart';
+import 'posix.dart';
 import 'proposals.dart';
 
 import 'dart:async';
@@ -64,7 +65,8 @@ Future<T> autoLocked<T>(Ctx ctx, Future<T> Function() body) {
     final dir = Directory(ctx.paths.cache);
     if (!dir.existsSync()) dir.createSync(recursive: true);
     final path = '${ctx.paths.cache}/auto-state.lock';
-    if (FileSystemEntity.isLinkSync(path)) throw RouteError('unsafe', tr("the automation lock is a link"));
+    // Created 0600 if missing, never truncated, never through a link, a regular file of ours.
+    if (!Posix.instance.preparePrivateLock(path)) throw RouteError('unsafe', tr("the automation lock is a link"));
     final raf = await File(path).open(mode: FileMode.append);
     try {
       await raf.lock(FileLock.blockingExclusive);
@@ -369,7 +371,7 @@ Future<bool> _show(Ctx ctx, String path, {bool remember = false}) async {
   final current = currentBackground(ctx);
   if (current == path && File(current!).existsSync()) return true;
   // never hand the desktop an image it would have to decode at a huge size
-  if (imageSizeProblem(path) != null) return false;
+  if (imageSizeProblem(path, wallpaper: true) != null) return false;
   return setBackground(ctx, path, remember: remember);
 }
 

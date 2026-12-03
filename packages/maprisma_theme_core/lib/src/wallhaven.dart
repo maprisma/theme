@@ -173,7 +173,7 @@ final class Wallhaven {
   Future<String?> preview(WebWallpaper w) async {
     final path = '$cacheDir/preview/${w.fileName}';
     if (FileSystemEntity.typeSync(path, followLinks: false) == FileSystemEntityType.file) {
-      return imageSizeProblem(path) == null ? path : null;
+      return wallpaperProblem(path) == null ? path : null;
     }
     final Uint8List data;
     try {
@@ -181,7 +181,7 @@ final class Wallhaven {
     } on RouteError {
       return null;
     }
-    if (imageBytesProblem(data) != null) return null;
+    if (wallpaperBytesProblem(data) != null) return null;
     writeAtomic(path, data);
     _prune('$cacheDir/preview', maxPreviewsCached);
     return path;

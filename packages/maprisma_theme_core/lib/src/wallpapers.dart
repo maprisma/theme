@@ -65,7 +65,7 @@ String addBackgroundBytes(Ctx ctx, String slug, Uint8List data, String name) {
       throw RouteError('bad_image', e.message);
     }
   }
-  final problem = imageBytesProblem(bytes);
+  final problem = wallpaperBytesProblem(bytes);
   if (problem != null) throw RouteError('bad_image', problem);
   final ext = imageExtension(bytes);
   if (ext == null) throw RouteError('bad_image', unsupportedImage);
@@ -329,5 +329,5 @@ TrashReceipt? removeTheme(Ctx ctx, String slug) {
 Future<void> leaveWallpaper(Ctx ctx, ThemeInfo theme, String old) async {
   if (theme.slug != ctx.current.slug || ctx.current.wallpaper != old) return;
   final next = startWallpaper(ctx, theme);
-  if (next != null && imageSizeProblem(next.path) == null) await setBackground(ctx, next.path, remember: false);
+  if (next != null && imageSizeProblem(next.path, wallpaper: true) == null) await setBackground(ctx, next.path, remember: false);
 }

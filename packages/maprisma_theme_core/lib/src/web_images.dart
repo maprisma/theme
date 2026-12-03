@@ -106,8 +106,8 @@ final class WebImages {
       final path = '$cacheDir/${_key(url)}$ext';
       final type = FileSystemEntity.typeSync(path, followLinks: false);
       if (type == FileSystemEntityType.notFound) continue;
-      if (type != FileSystemEntityType.file || File(path).lengthSync() > maxBackgroundBytes) return null;
-      return imageSizeProblem(path) == null ? path : null;
+      if (type != FileSystemEntityType.file) return null;
+      return wallpaperProblem(path) == null ? path : null;
     }
     return null;
   }
@@ -132,7 +132,7 @@ final class WebImages {
     if (data == null) throw RouteError('network', tr("the image could not be downloaded"));
     final ext = imageExtension(data);
     if (!isImageData(data) || ext == null) throw RouteError('bad_image', tr("the link is not a JPEG, PNG or WebP picture"));
-    final problem = imageBytesProblem(data);
+    final problem = wallpaperBytesProblem(data);
     if (problem != null) throw RouteError('bad_image', problem);
     final path = '$cacheDir/${_key(url)}$ext';
     _privateCache();

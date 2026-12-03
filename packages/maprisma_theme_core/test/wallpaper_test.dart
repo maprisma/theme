@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:maprisma_theme_core/maprisma_theme_core.dart';
+import 'package:maprisma_theme_core/src/extract.dart' show headerSizeProblem, readCheckedImage;
 import 'package:maprisma_theme_core/src/images.dart';
 import 'package:maprisma_theme_core/src/trash.dart';
 import 'package:maprisma_theme_core/src/wallhaven.dart';
@@ -171,6 +172,63 @@ void main() {
         expect(wallpaperBytesProblem(webp(after: List.filled(3 << 20, 0))), 'image has too much metadata');
       });
 
+      test('PNG: raw zlib size counts too; chunk sizes as the spec has them', () {
+        // Empty stored blocks: megabytes on disk that inflate to nothing.
+        final empty = [0x78, 0x01, for (var i = 0; i < 700000; i++) ...[0, 0, 0, 0xff, 0xff], 1, 0, 0, 0xff, 0xff, 0, 0, 0, 1];
+        expect(wallpaperBytesProblem(png(extra: [_chunk('zTXt', [...ascii.encode('k'), 0, 0, ...empty])])), 'image has too much metadata');
+        // Padding after the stream's end that repeats its checksum.
+        final z = ZLibEncoder().convert(ascii.encode('hi'));
+        final padded = [...z, ...List.filled(3 << 20, 0), ...z.sublist(z.length - 4)];
+        expect(wallpaperBytesProblem(png(extra: [_chunk('iCCP', [...ascii.encode('icc'), 0, 0, ...padded])])), 'image has too much metadata');
+        final small = [...z, ...List.filled(64, 0), ...z.sublist(z.length - 4)];
+        expect(wallpaperBytesProblem(png(extra: [_chunk('zTXt', [...ascii.encode('k'), 0, 0, ...small])])), isNull);
+        // Image chunks of impossible sizes.
+        expect(wallpaperBytesProblem(png(extra: [_chunk('PLTE', List.filled(3 << 20, 0))])), 'damaged PNG');
+        expect(wallpaperBytesProblem(png(extra: [_chunk('tRNS', List.filled(769, 0))])), 'damaged PNG');
+        final iend = Uint8List.fromList([...validPng.sublist(0, validPng.length - 12), ..._chunk('IEND', List.filled(1024, 0))]);
+        expect(wallpaperBytesProblem(iend), 'damaged PNG');
+        final noIdat = Uint8List.fromList([...pngSignature, ...validPng.sublist(8, 33), ..._chunk('IEND', [])]);
+        expect(wallpaperBytesProblem(noIdat), 'damaged PNG');
+        expect(wallpaperBytesProblem(png(extra: [_chunk('IHDR', List.filled(13, 0))])), 'damaged PNG');
+      });
+
+      test('only JPEG, PNG and still WebP go to the desktop', () {
+        final gif = Uint8List.fromList([...ascii.encode('GIF89a'), 1, 0, 1, 0, 0, 0, 0, 0x2c, 0, 0, 0, 0, 1, 0, 1, 0, 0, 2, 0, 0x3b]);
+        expect(imageBytesProblem(gif), isNull);
+        expect(wallpaperBytesProblem(gif), 'wallpapers must be JPEG, PNG or still WebP');
+        final bmp = Uint8List.fromList([...ascii.encode('BM'), ...List.filled(12, 0), 40, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, ...List.filled(30, 0)]);
+        expect(wallpaperBytesProblem(bmp), 'wallpapers must be JPEG, PNG or still WebP');
+        List<int> vp8x(int flags, {int size = 10, int w = 16, int h = 16}) =>
+            [...ascii.encode('VP8X'), size, 0, 0, 0, flags, 0, 0, 0, (w - 1) & 255, (w - 1) >> 8, 0, (h - 1) & 255, (h - 1) >> 8, 0, ...List.filled(size - 10, 0)];
+        Uint8List withVp8x(List<int> head, {bool bitstream = true}) {
+          final still = webp();
+          final body = [...ascii.encode('WEBP'), ...head, if (bitstream) ...still.sublist(12)];
+          return Uint8List.fromList([...ascii.encode('RIFF'), body.length & 255, (body.length >> 8) & 255, body.length >> 16, 0, ...body]);
+        }
+
+        expect(wallpaperBytesProblem(withVp8x(vp8x(0))), isNull);
+        expect(wallpaperBytesProblem(withVp8x(vp8x(0x02))), 'animated WebP is not supported');
+        expect(wallpaperBytesProblem(webp(extra: [_webpChunk('ANIM', 6)])), 'animated WebP is not supported');
+        expect(wallpaperBytesProblem(webp(extra: [_webpChunk('ANMF', 64)])), 'animated WebP is not supported');
+        expect(wallpaperBytesProblem(withVp8x(vp8x(0, size: 12))), 'unreadable image');
+        expect(wallpaperBytesProblem(withVp8x(vp8x(0), bitstream: false)), 'unreadable image');
+        expect(wallpaperBytesProblem(withVp8x(vp8x(0, w: 8000, h: 8000))), 'unreadable image'); // canvas ≠ bitstream
+        // JPEG: one picture, one frame header.
+        expect(wallpaperBytesProblem(scanJpeg(segments: [[0xff, 0xd8]])), isNotNull); // a second SOI
+        final twoSof = Uint8List.fromList([...scanJpeg().sublist(0, scanJpeg().length - 2), 0xff, 0xc2, 0, 11, 8, 0x40, 0, 0x40, 0, 1, 1, 0x11, 0, 0xff, 0xd9]);
+        expect(wallpaperBytesProblem(twoSof), 'unreadable image');
+      });
+
+      test('pictures the app decodes itself pass the same walk', () {
+        final dir = Directory.systemTemp.createTempSync('wp-extract-');
+        addTearDown(() => dir.deleteSync(recursive: true));
+        final bomb = File('${dir.path}/b.png')..writeAsBytesSync(png(extra: [_chunk('zTXt', [...ascii.encode('k'), 0, 0, ..._zlib(3 << 20)])]));
+        expect(() => readCheckedImage(bomb.path), throwsA(isA<FormatException>().having((e) => e.message, 'message', 'image has too much metadata')));
+        final ok = File('${dir.path}/ok.png')..writeAsBytesSync(validPng);
+        expect(readCheckedImage(ok.path), isNotEmpty);
+        expect(headerSizeProblem(scanJpeg(scans: 65)), 'JPEG has too many scans');
+      });
+
       test('files: regular, at most 50 MiB', () {
         final dir = Directory.systemTemp.createTempSync('wp-check-');
         addTearDown(() => dir.deleteSync(recursive: true));
@@ -220,7 +278,7 @@ void main() {
       final stored = File(r['path'] as String).readAsBytesSync();
       expect(String.fromCharCodes(stored).contains('hello'), isFalse);
       final r2 = await env.core.call('wallpapers.add_bytes', {
-        'slug': 'nord', 'data': base64Encode(jpeg(2, 2)), 'type': 'application/octet-stream;name="cat.png"',
+        'slug': 'nord', 'data': base64Encode(scanJpeg()), 'type': 'application/octet-stream;name="cat.png"',
       });
       expect(r2['added'], ['cat.jpg']);
       final r3 = await env.core.call('wallpapers.add_bytes', {'slug': 'nord', 'data': base64Encode(withText)});
@@ -288,6 +346,14 @@ void main() {
       await expectLater(env.core.call('wallpapers.preview', {'path': bomb}), throwsA(isA<RouteError>()));
       expect(env.desktop.calls, isEmpty);
       expect(env.desktop.wallpaper(), current);
+    });
+
+    test('a GIF in a theme folder is listed with the reason and left out of the flip', () async {
+      final dir = addTheme(env, 'nord', wallpapers: ['a.png']);
+      File('$dir/backgrounds/b.gif').writeAsBytesSync([...ascii.encode('GIF89a'), 1, 0, 1, 0, 0, 0, 0, 0x2c, 0, 0, 0, 0, 1, 0, 1, 0, 0, 2, 0, 0x3b]);
+      final listed = {for (final w in (await list(env, 'nord'))['wallpapers'] as List) w['name']: w['problem']};
+      expect(listed, {'a.png': null, 'b.gif': 'wallpapers must be JPEG, PNG or still WebP'});
+      expect(flipWallpapers(env.core.ctx, env.core.ctx.theme('nord'), isCurrent: false), ['$dir/backgrounds/a.png']);
     });
 
     test('hide and unhide: added files move to .hidden, shipped ones are listed; last visible refused', () async {
@@ -470,7 +536,7 @@ void main() {
       final web = Wallhaven(env.core.ctx, fetch: (url, max, timeout) async {
         asked.add(url);
         if (url.startsWith('https://wallhaven.cc/api/')) return Uint8List.fromList(utf8.encode(fixture));
-        if (url.contains('/full/')) return jpeg(1920, 1080);
+        if (url.contains('/full/')) return scanJpeg();
         return validPng;
       });
       final (results, _) = await web.search('mountains');

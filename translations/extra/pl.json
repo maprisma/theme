@@ -766,5 +766,7 @@
   "Tiling is off (All Workspaces): layout presets and split ratios still apply to Hyprland workspaces; window limits and overflow wait until Tiling active is on.": "Kafelkowanie jest wyłączone (Wszystkie obszary): układy i proporcje podziału nadal działają na obszarach Hyprland; limity okien i przepełnienie czekają na włączenie opcji „Kafelkowanie włączone”.",
   "image has too much metadata": "obraz ma za dużo metadanych",
   "animated PNG is not supported": "animowane PNG nie są obsługiwane",
-  "JPEG has too many scans": "JPEG ma za dużo skanów"
+  "JPEG has too many scans": "JPEG ma za dużo skanów",
+  "wallpapers must be JPEG, PNG or still WebP": "tapety muszą być w formacie JPEG, PNG lub nieruchomym WebP",
+  "animated WebP is not supported": "animowane WebP nie są obsługiwane"
 }

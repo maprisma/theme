@@ -183,7 +183,7 @@ void main() {
     expect(chosenWallpapers(env.core.ctx)['dusk'], '1-d.png');
   });
 
-  test('the remembered wallpapers are read bounded, never waiting on a FIFO, links kept', () async {
+  test('the remembered wallpapers are read bounded, never waiting on a FIFO, never written through a link', () async {
     final ctx = env.core.ctx;
     final file = '${ctx.paths.state}/theme-backgrounds.json';
     Directory(ctx.paths.state).createSync(recursive: true);
@@ -193,10 +193,13 @@ void main() {
     final elsewhere = '${ctx.paths.state}/elsewhere.json';
     File(elsewhere).writeAsStringSync('{"nord": "2-n.png"}');
     Link(file).createSync(elsewhere);
-    expect(chosenWallpapers(ctx), {'nord': '2-n.png'}); // a dotfiles link is read (and written) alike
+    expect(chosenWallpapers(ctx), {'nord': '2-n.png'}); // a link is read
     rememberWallpaper(ctx, 'dusk', '1-d.png');
-    expect(jsonDecode(File(elsewhere).readAsStringSync()), {'nord': '2-n.png', 'dusk': '1-d.png'});
-    Link(file).deleteSync();
+    // Private state is never written through a link: the link is replaced, its target stays.
+    expect(jsonDecode(File(elsewhere).readAsStringSync()), {'nord': '2-n.png'});
+    expect(FileSystemEntity.isLinkSync(file), isFalse);
+    expect(jsonDecode(File(file).readAsStringSync()), {'nord': '2-n.png', 'dusk': '1-d.png'});
+    File(file).deleteSync();
     expect(Process.runSync('mkfifo', [file]).exitCode, 0);
     expect(chosenWallpapers(ctx), isEmpty); // returns at once, no writer needed
     File(file).deleteSync();

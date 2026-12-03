@@ -77,7 +77,7 @@ Map<String, Handler> wallpaperRoutes(Ctx ctx, {Fetch? fetch}) {
         'folder': '${ctx.paths.backgrounds}/${theme.slug}',
         'wallpapers': [
           for (final w in listBackgrounds(ctx.paths, theme))
-            {...w.toJson(), 'shown': w.path == shown, 'problem': imageSizeProblem(w.path)},
+            {...w.toJson(), 'shown': w.path == shown, 'problem': imageSizeProblem(w.path, wallpaper: true)},
         ],
       };
     },

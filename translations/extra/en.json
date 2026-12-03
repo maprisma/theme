@@ -766,5 +766,7 @@
   "Tiling is off (All Workspaces): layout presets and split ratios still apply to Hyprland workspaces; window limits and overflow wait until Tiling active is on.": "Tiling is off (All Workspaces): layout presets and split ratios still apply to Hyprland workspaces; window limits and overflow wait until Tiling active is on.",
   "image has too much metadata": "image has too much metadata",
   "animated PNG is not supported": "animated PNG is not supported",
-  "JPEG has too many scans": "JPEG has too many scans"
+  "JPEG has too many scans": "JPEG has too many scans",
+  "wallpapers must be JPEG, PNG or still WebP": "wallpapers must be JPEG, PNG or still WebP",
+  "animated WebP is not supported": "animated WebP is not supported"
 }

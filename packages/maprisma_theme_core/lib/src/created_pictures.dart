@@ -336,7 +336,10 @@ final class CreatedPictures {
     checkAskAiBoundary();
     Directory(data).createSync(recursive: true);
     chmodPath(data, 448);
-    final lockFile = File('$data/.setup.lock').openSync(mode: FileMode.write);
+    final lockPath = '$data/.setup.lock';
+    // Created 0600 if missing, never truncated, never through a link; append mode doesn't truncate.
+    if (!Posix.instance.preparePrivateLock(lockPath)) throw StateError(tr("Could not open the lock"));
+    final lockFile = File(lockPath).openSync(mode: FileMode.append);
     try {
       try {
         lockFile.lockSync(FileLock.exclusive);
@@ -529,7 +532,7 @@ final class CreatedPictures {
     } finally {
       _making = null;
     }
-    final problem = imageSizeProblem(out);
+    final problem = wallpaperProblem(out);
     if (problem != null) {
       try {
         File(out).deleteSync();

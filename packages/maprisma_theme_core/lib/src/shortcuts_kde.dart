@@ -333,7 +333,9 @@ Future<bool> _syncLocked(Paths paths, Map<String, String> environment, DBusClien
   RandomAccessFile? lock;
   try {
     Directory(paths.runtime).createSync(recursive: true);
-    lock = File('${paths.runtime}/kde-shortcuts.lock').openSync(mode: FileMode.append);
+    final lockPath = '${paths.runtime}/kde-shortcuts.lock';
+    if (!Posix.instance.preparePrivateLock(lockPath)) return false; // a link or not ours
+    lock = File(lockPath).openSync(mode: FileMode.append);
     await lock.lock(FileLock.blockingExclusive);
   } on FileSystemException {
     await lock?.close();

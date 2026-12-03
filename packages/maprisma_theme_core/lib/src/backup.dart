@@ -214,7 +214,7 @@ String _encode(Object? value) => '${const JsonEncoder.withIndent('  ').convert(v
 void exportBackup(Ctx ctx, String path) {
   final payload = _encode(collectBackup(ctx));
   if (utf8.encode(payload).length > maxBackup) throw RouteError('too_large', tr("backup is too large"));
-  writeText(path, payload);
+  writeText(path, payload, followLink: false); // never through a link someone left there
 }
 
 /// The checked files of the backup at [path].

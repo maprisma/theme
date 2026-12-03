@@ -1,6 +1,6 @@
 # Maprisma Theme
 
-A theme manager for the **COSMIC** and **KDE Plasma** desktops on Linux: every theme in one place, your own
+A theme manager for the **COSMIC**, **KDE Plasma** and **Hyprland** (with Maprisma Shell) desktops on Linux: every theme in one place, your own
 themes made in a few clicks, wallpapers, fonts and blur per theme, workspace presets, and an optional AI
 helper that suggests themes. It is the desktop app version of the
 [Theme Manager](https://plugins.omarchy.org/plugin.html?id=ubruckhaus.theme-manager) plugin for Omarchy,
@@ -23,19 +23,47 @@ and uses the same theme format (Omarchy's `colors.toml`), so themes move freely 
   and saved combinations of theme, wallpaper and workspaces.
 - **Keyboard shortcuts** for themes and actions, a panel applet (COSMIC) or tray daemon (KDE).
 - **Ask AI** (off by default): describe what you want and get up to three themes to look at, from Claude Code,
-  Codex, pi or Hermes, a local model, or any other installed coding agent of Maprisma's helpers list (Gemini CLI,
-  Antigravity, Cursor, Copilot, Grok …; one nobody has tried yet is marked "(untested)"). It runs only when you click Ask, without tools (Codex read-only in a jail) except, with **Search the
-  web for wallpapers** on, a helper's web search and fetch (now Claude Code), which it may use to find up to
-  three pictures per suggestion. It gets only your words, the installed themes' names and colors, the names of up to 300 omarchy.org catalog themes and your
+  Codex, pi or Hermes, a local model, or another installed coding agent of Maprisma's helpers list that can
+  answer a one-off question (Antigravity, Cursor, Copilot, Grok, Oh My Pi, OpenClaw …; one nobody has tried yet
+  is marked "(untested)"). It runs only when you click Ask. Each helper runs in its own no-tools, read-only or
+  plan mode (Claude Code without tools, pi and Oh My Pi with `--no-tools`, Antigravity in plan mode, Cursor in
+  ask mode, Copilot with shell, write and web tools denied, Grok read-only); only Codex additionally runs in a
+  bubblewrap jail that shows it none of your files. With **Search the web for wallpapers** on, a helper's web
+  search and fetch (now Claude Code) may be used to find up to three pictures per suggestion. It gets only your words, the installed themes' names and colors, the names of up to 300 omarchy.org catalog themes and your
   font names. **Ask AI for wallpapers** (on the wallpaper search page) sends your words and that theme's name
   and colors; with **Search the web for wallpapers** on (Settings → Ask AI, on by default) a helper with web
   tools (now Claude Code, with only its web search and fetch tools) may search the web for pictures. Those are
   downloaded only from public `https` addresses (every address the name resolves to is checked, curl is pinned
   to it with no proxy, no redirects, at most 50 MiB) into a private cache. Switch the setting off to keep Ask AI
   without web tools.
+  A **local model** (llama.cpp's `llama-server` on port 8080 or Ollama on 11434) is used only when its server is
+  the user's; when it is not running, Maprisma Theme starts its user unit (`systemctl --user start --no-block
+  llama-server.service` or `ollama.service`); a model an Ask loaded is unloaded again on request (through the
+  local ports only).
+- **Wallpapers made on this computer** (only after you agree to the download): Z-Image Turbo through
+  stable-diffusion.cpp (Vulkan). The setup downloads the latest `sd-cli` Linux Vulkan release zip from GitHub
+  (`leejet/stable-diffusion.cpp`, checked against the SHA-256 digest GitHub lists, every entry checked before it
+  is unpacked and made executable) and three model files from Hugging Face (about 11 GB, each checked against
+  its size and the SHA-256 written in the app), into `~/.local/share/maprisma-theme/generator`. When Maprisma
+  Playground already holds the same checked files, they are hardlinked or copied instead. Pictures are then made
+  by running that `sd-cli` locally (no shell, the prompt one argument).
+- **Information page**: the author's other plugins and apps, from the Omarchy Plugin Marketplace catalog
+  (`raw.githubusercontent.com/omacom/omarchy-plugin-marketplace`, read at most once an hour, at most 40 MiB, only
+  the author's entries kept in a private cache); offline, the cached or built-in list is shown.
 - **Interface languages**: English, Deutsch, Français, Español, Italiano, Português, Nederlands and Polski.
   Follow the system or choose one in **Settings → General → Language**; changes take effect immediately.
 - **Backup and restore** of all settings.
+- **What it writes on Hyprland** (with Maprisma Shell): the colours to the shell's
+  `~/.local/state/maprisma-shell/scheme.json`, Hyprland's `~/.config/hypr/scheme/current.lua` (then `hyprctl
+  reload`) and GTK's `~/.config/gtk-3.0/` and `gtk-4.0/` `colors.css` (imported from `gtk.css`); open terminals
+  you own (`/dev/pts/*`) get the colours as escape sequences; the wallpaper is the `wallpaper` key of
+  `~/.config/maprisma-shell/shell.json`; fonts go to gsettings, GTK's `settings.ini` and foot's `foot.ini`; blur
+  to `~/.config/hypr/hypr-theme.lua` (one `require` line added to `hypr-user.lua`); workspace presets to
+  `~/.config/hypr/maprisma-workspaces.lua` and live through `hyprctl`; the shared window style flag to
+  `~/.config/maprisma/windows.json`.
+- **Wallpapers handed to the desktop** are JPEG, PNG or still WebP of at most 50 MiB, 16384 px per side and
+  64 megapixels, with at most 2 MiB of metadata (compressed PNG text and colour profiles counted unpacked) and
+  nothing hidden after the picture; animated pictures and other formats are refused with the reason.
 - **Corners** (**Settings → General → Corners**): like the desktop's windows, slightly rounded (6 px),
   rounded (12 px) or square. The window, cards, dialogs and menus take the full radius; buttons, choice boxes,
   fields, tooltips and key caps at most 8 px; check boxes, slider tracks, progress bars, colour swatches and

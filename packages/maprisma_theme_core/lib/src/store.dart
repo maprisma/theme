@@ -6,6 +6,8 @@ import 'dart:typed_data';
 
 import 'package:ffi/ffi.dart';
 
+import 'posix.dart';
+
 /// Small files read with a cap (settings, state, config).
 const smallFileMax = 4 * 1024 * 1024;
 
@@ -44,13 +46,17 @@ Map<String, dynamic> readJsonMap(String path) {
   return v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
 }
 
-final _random = Random();
+final _random = Random.secure();
 
 /// Writes [bytes] atomically (a temporary file in the same folder, then
 /// rename), creating the folder (0700 for private files). [mode] is octal.
-void writeAtomic(String path, List<int> bytes, {int mode = 384 /* 0600 */}) {
-  // A dotfiles link stays a link: the file it points at is replaced.
-  if (FileSystemEntity.isLinkSync(path)) {
+/// The temporary file is created new (O_EXCL, never through a symlink) as
+/// 0600 and only then given [mode]. [followLink]: a link at [path] (a
+/// dotfiles link) stays a link and the file it points at is replaced; by
+/// default only for shared config files, never for private ones (0600:
+/// state, caches, backups), where the link itself is replaced.
+void writeAtomic(String path, List<int> bytes, {int mode = 384 /* 0600 */, bool? followLink}) {
+  if ((followLink ?? mode != 384) && FileSystemEntity.isLinkSync(path)) {
     try {
       path = File(path).resolveSymbolicLinksSync();
     } on FileSystemException {
@@ -65,8 +71,8 @@ void writeAtomic(String path, List<int> bytes, {int mode = 384 /* 0600 */}) {
   }
   final tmp = File('${dir.path}/.${file.uri.pathSegments.last}.$pid.${_random.nextInt(1 << 32)}.tmp');
   try {
-    tmp.writeAsBytesSync(bytes, flush: true);
-    _chmod(tmp.path, mode);
+    if (!Posix.instance.writeNewPrivate(tmp.path, bytes)) throw FileSystemException('could not write', tmp.path);
+    if (mode != 384) _chmod(tmp.path, mode);
     tmp.renameSync(path);
   } catch (_) {
     try {
@@ -78,7 +84,8 @@ void writeAtomic(String path, List<int> bytes, {int mode = 384 /* 0600 */}) {
   }
 }
 
-void writeText(String path, String text, {int mode = 384}) => writeAtomic(path, utf8.encode(text), mode: mode);
+void writeText(String path, String text, {int mode = 384, bool? followLink}) =>
+    writeAtomic(path, utf8.encode(text), mode: mode, followLink: followLink);
 
 void writeJson(String path, Object? value, {int mode = 384}) =>
     writeText(path, '${const JsonEncoder.withIndent('  ').convert(value)}\n', mode: mode);

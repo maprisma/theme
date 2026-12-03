@@ -122,6 +122,19 @@ final class Posix {
     }
   }
 
+  /// Creates the lock file [path] when missing (0600, never through a symlink, never truncated)
+  /// and checks that it is a regular file of ours; false when it is not. Open it for the lock
+  /// itself afterwards (append mode, which doesn't truncate either).
+  bool preparePrivateLock(String path) {
+    final fd = _withPath(path, (name) => _open(name, 0x2 | 0x40 | _noFollow | _cloexec, 0x180)) ?? -1;
+    if (fd < 0) return false;
+    try {
+      return _ownedRegular(fd) && _fchmod(fd, 0x180) == 0;
+    } finally {
+      _close(fd);
+    }
+  }
+
   /// O_NOFOLLOW append, checking the opened descriptor's type and owner.
   /// With [trimIncompleteLine], discard bytes after the last newline first.
   /// The caller must hold the shared writer lock for repair and append.

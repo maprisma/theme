@@ -190,7 +190,8 @@ String? extensionForMime(String mime) => _mimeExts[mime.split(';').first.trim().
     }
   }
 
-  while (true) {
+  var blocks = 0;
+  for (; blocks < _maxImageWalk; blocks++) {
     final block = s.read(1);
     if (block.isEmpty) break;
     if (block[0] == 0x2c) {
@@ -210,6 +211,7 @@ String? extensionForMime(String mime) => _mimeExts[mime.split(';').first.trim().
       break;
     }
   }
+  if (blocks >= _maxImageWalk) return null; // too many blocks to walk: not shown
   return frames > 0 ? (width, height, frames) : null;
 }
 
@@ -280,11 +282,13 @@ final class _InflatedSink implements Sink<List<int>> {
   _InflatedSink(this.budget);
   final _Budget budget;
   int _a = 1, _b = 0;
+  int count = 0;
 
   int get adler => (_b << 16) | _a;
 
   @override
   void add(List<int> data) {
+    count += data.length;
     budget.take(data.length);
     var a = _a, b = _b;
     for (var i = 0; i < data.length; i++) {
@@ -301,14 +305,18 @@ final class _InflatedSink implements Sink<List<int>> {
   void close() {}
 }
 
-/// Inflates [length] zlib bytes at the source's position, counting what comes out. A broken,
-/// cut-off or padded stream is refused: dart:io's decoder doesn't tell a stream that stops early,
-/// so the stream's last four bytes must be the Adler-32 of everything it inflated to.
+/// Inflates [length] zlib bytes at the source's position; the larger of the raw and the inflated
+/// size counts against the budget (so neither a bomb nor a long run of empty blocks or padding
+/// after the stream's end gets past it). A broken or cut-off stream is refused: dart:io's decoder
+/// doesn't tell a stream that stops early, so its last four bytes must be the Adler-32 of
+/// everything it inflated to.
 void _inflate(_Source s, int length, _Budget budget) {
+  if (length > budget.left) budget.take(length);
   final sink = _InflatedSink(budget);
   final decoder = ZLibDecoder().startChunkedConversion(sink);
   final tail = <int>[];
   var left = length;
+  var closed = false;
   try {
     while (left > 0) {
       final piece = s.read(left < 4096 ? left : 4096);
@@ -318,22 +326,37 @@ void _inflate(_Source s, int length, _Budget budget) {
       tail.addAll(piece.length > 4 ? Uint8List.sublistView(piece, piece.length - 4) : piece);
       if (tail.length > 4) tail.removeRange(0, tail.length - 4);
     }
+    closed = true;
     decoder.close();
   } on FormatException {
     throw _Refused(_damagedPng);
+  } finally {
+    if (!closed) {
+      try {
+        decoder.close(); // frees the native stream; the picture is refused already
+      } on Object {
+        // ignored
+      }
+    }
   }
   if (tail.length < 4 || _be(tail, 0, 4) != sink.adler) throw _Refused(_damagedPng);
+  if (length > sink.count) budget.take(length - sink.count);
 }
 
 const _pngImageChunks = {'IHDR', 'PLTE', 'IDAT', 'IEND', 'tRNS'};
 const _pngAnimationChunks = {'acTL', 'fcTL', 'fdAT'};
 
-/// Walks every chunk to IEND: APNG and damaged chunk lists are refused; every chunk but the
-/// image's own counts against [budget] (12 bytes of framing plus its body, zlib bodies inflated),
-/// and so does anything after IEND.
+/// The largest PLTE and tRNS chunks (256 RGB entries).
+const _pngMaxPalette = 768;
+
+/// Walks every chunk to IEND: APNG and damaged chunk lists are refused (IHDR of 13 bytes first and
+/// once, PLTE and tRNS of at most 768 bytes, at least one IDAT, an empty IEND); every chunk but
+/// the image's own counts against [budget] (12 bytes of framing plus its body, zlib bodies at the
+/// larger of their raw and inflated size), and so does anything after IEND.
 void _pngMetadata(_Source s, _Budget budget) {
   s.pos = 8;
   var texts = 0, chunks = 0;
+  var idat = false;
   while (true) {
     chunks++;
     if (chunks > pngMaxChunks) throw _Refused(tr("PNG has too many chunks"));
@@ -345,6 +368,14 @@ void _pngMetadata(_Source s, _Budget budget) {
     final start = s.pos, end = start + length + 4;
     if (end > s.length) throw _Refused(_damagedPng);
     if (_pngAnimationChunks.contains(kind)) throw _Refused(tr("animated PNG is not supported"));
+    final spec = switch (kind) {
+      'IHDR' => chunks == 1 && length == 13,
+      'PLTE' || 'tRNS' => length <= _pngMaxPalette,
+      'IEND' => length == 0 && idat,
+      _ => chunks > 1,
+    };
+    if (!spec) throw _Refused(_damagedPng);
+    if (kind == 'IDAT') idat = true;
     if (kind == 'tEXt' || kind == 'zTXt' || kind == 'iTXt') {
       texts++;
       if (texts > pngMaxTextChunks) throw _Refused(tr("PNG has too many text chunks"));
@@ -393,7 +424,7 @@ void _pngChunkMetadata(_Source s, String kind, int start, int length, _Budget bu
 /// of a progressive JPEG): APPn and comment segments and anything after EOI count against
 /// [budget]; more than [maxJpegScans] scans are refused.
 void _jpegMetadata(Uint8List d, _Budget budget) {
-  var pos = 2, steps = 0, scans = 0;
+  var pos = 2, steps = 0, scans = 0, frames = 0;
   while (true) {
     steps++;
     if (steps > _maxImageWalk || pos + 2 > d.length || d[pos] != 0xff) throw _Refused(_unreadable);
@@ -407,11 +438,16 @@ void _jpegMetadata(Uint8List d, _Budget budget) {
       budget.take(d.length - pos - 2);
       return;
     }
-    if (marker == 0x01 || (marker >= 0xd0 && marker <= 0xd8)) {
+    if (marker == 0xd8) throw _Refused(_unreadable); // a second picture inside
+    if (marker == 0x01 || (marker >= 0xd0 && marker <= 0xd7)) {
       pos += 2;
       continue;
     }
     if (pos + 4 > d.length) throw _Refused(_unreadable);
+    if (marker >= 0xc0 && marker <= 0xcf && marker != 0xc4 && marker != 0xc8 && marker != 0xcc) {
+      frames++;
+      if (frames > 1) throw _Refused(_unreadable); // one frame header, the one whose size was checked
+    }
     final length = _be(d, pos + 2, 2);
     final end = pos + 2 + length;
     if (length < 2 || end > d.length) throw _Refused(_unreadable);
@@ -441,9 +477,11 @@ int _entropyEnd(Uint8List d, int pos) {
   throw _Refused(_unreadable);
 }
 
-const _webpImageChunks = {'VP8X', 'VP8 ', 'VP8L', 'ALPH', 'ANIM', 'ANMF'};
+const _webpImageChunks = {'VP8X', 'VP8 ', 'VP8L', 'ALPH'};
 
-/// Walks a WebP's chunks to its RIFF size: every chunk but the image's own (EXIF, XMP, ICCP,
+/// Walks a still WebP's chunks to its RIFF size: ANIM/ANMF chunks and a VP8X with the animation
+/// flag are refused; VP8X must be 10 bytes, and exactly one VP8/VP8L bitstream must declare a size
+/// within the caps (the canvas's, when there is a VP8X). Every other chunk (EXIF, XMP, ICCP,
 /// unknown ones) and anything after the RIFF size count against [budget].
 void _webpMetadata(Uint8List d, _Budget budget) {
   if (d.length < 12) throw _Refused(_unreadable);
@@ -451,6 +489,7 @@ void _webpMetadata(Uint8List d, _Budget budget) {
   if (limit > d.length || limit < 20) throw _Refused(_unreadable);
   budget.take(d.length - limit);
   var pos = 12, steps = 0;
+  (int, int)? canvas, frame;
   while (pos < limit) {
     steps++;
     if (steps > _maxImageWalk || pos + 8 > limit) throw _Refused(_unreadable);
@@ -458,10 +497,39 @@ void _webpMetadata(Uint8List d, _Budget budget) {
     final size = _le(d, pos + 4, 4);
     final end = pos + 8 + size + (size & 1);
     if (end > limit) throw _Refused(_unreadable);
+    final body = pos + 8;
+    if (kind == 'ANIM' || kind == 'ANMF') throw _Refused(tr("animated WebP is not supported"));
+    if (kind == 'VP8X') {
+      if (size != 10 || canvas != null || pos != 12) throw _Refused(_unreadable);
+      if (d[body] & 0x02 != 0) throw _Refused(tr("animated WebP is not supported"));
+      canvas = (1 + _le(d, body + 4, 3), 1 + _le(d, body + 7, 3));
+    } else if (kind == 'VP8 ' || kind == 'VP8L') {
+      if (frame != null) throw _Refused(_unreadable);
+      if (kind == 'VP8 ') {
+        if (size < 10) throw _Refused(_unreadable);
+        frame = (_le(d, body + 6, 2) & 0x3FFF, _le(d, body + 8, 2) & 0x3FFF);
+      } else {
+        if (size < 5 || d[body] != 0x2f) throw _Refused(_unreadable);
+        final bits = _le(d, body + 1, 4);
+        frame = (1 + (bits & 0x3FFF), 1 + ((bits >> 14) & 0x3FFF));
+      }
+      final (w, h) = frame;
+      if (w == 0 || h == 0 || w > maxImageSide || h > maxImageSide || w * h > maxImagePixels) {
+        throw _Refused(trf("image too large to show ({0}×{1})", [w, h]));
+      }
+    }
     if (!_webpImageChunks.contains(kind)) budget.take(end - pos);
     pos = end;
   }
+  if (frame == null) throw _Refused(_unreadable);
+  if (canvas != null && canvas != frame) throw _Refused(_unreadable);
 }
+
+/// JPEG, PNG and still WebP: the pictures the desktop is handed (by their first bytes).
+bool _wallpaperType(List<int> head) =>
+    isPng(head) || _startsWith(head, const [0xff, 0xd8, 0xff]) || (_ascii(head, 0, 'RIFF') && _ascii(head, 8, 'WEBP'));
+
+String get _notWallpaperType => tr("wallpapers must be JPEG, PNG or still WebP");
 
 /// The PNG with only pixel, palette and colour chunks ([pngKeepChunks], at
 /// most one small iCCP); text, EXIF and unknown chunks and anything after
@@ -508,7 +576,11 @@ String? _sizeVerdict((int, int, int)? size, String? meta) {
 
 /// [full]: also walk a JPEG's or WebP's whole file (the source must be in memory), as the
 /// checks before a wallpaper goes to the desktop do; a PNG is always walked to its end.
-String? _check(_Source s, {bool full = false}) {
+/// [wallpaper] (implied by [full]): only JPEG, PNG and WebP pass.
+String? _check(_Source s, {bool full = false, bool wallpaper = false}) {
+  s.pos = 0;
+  if ((full || wallpaper) && !_wallpaperType(s.read(12))) return _notWallpaperType;
+  s.pos = 0;
   final size = _headerSize(s);
   s.pos = 0;
   final head = s.read(12);
@@ -533,12 +605,14 @@ String? _check(_Source s, {bool full = false}) {
 /// Why the image at [path] must not be decoded, or null when its header
 /// declares a sane size (and, for a PNG, its metadata is within budget).
 /// Only a regular file is read (a FIFO or device named as an image is refused).
-String? imageSizeProblem(String path) {
+/// [wallpaper]: for wallpaper lists, also refuse what [wallpaperProblem] never lets through
+/// by type (GIF, BMP, anything but JPEG, PNG and WebP); the full walk waits for the hand-off.
+String? imageSizeProblem(String path, {bool wallpaper = false}) {
   RandomAccessFile? raf;
   try {
     if (FileStat.statSync(path).type != FileSystemEntityType.file) return _unreadable;
     raf = File(path).openSync();
-    return _check(_FileSource(raf));
+    return _check(_FileSource(raf), wallpaper: wallpaper);
   } on FileSystemException {
     return _unreadable;
   } on RangeError {
@@ -558,10 +632,12 @@ String? imageBytesProblem(Uint8List data) {
 }
 
 /// Why the picture at [path] must not be handed to the desktop as its wallpaper, or null. The
-/// desktop gets the original file (not a cleaned copy), so on top of [imageSizeProblem]: at most
-/// [maxBackgroundBytes], and a JPEG or WebP is walked to its end like a PNG (metadata within
-/// [maxImageMetadata], at most [maxJpegScans] scans, nothing hidden after the image). Every
-/// backend's setWallpaper runs it right before the desktop call.
+/// desktop gets the original file (not a cleaned copy), so on top of [imageSizeProblem]: JPEG,
+/// PNG or still WebP only (as the Omarchy plugin), at most [maxBackgroundBytes], and walked to
+/// its end (metadata within [maxImageMetadata], at most [maxJpegScans] scans, no animation,
+/// nothing hidden after the image). Every backend's setWallpaper runs it right before the
+/// desktop call; pictures the app decodes itself (colours from a wallpaper, previews, added and
+/// downloaded wallpapers) pass it too.
 String? wallpaperProblem(String path) {
   RandomAccessFile? raf;
   try {

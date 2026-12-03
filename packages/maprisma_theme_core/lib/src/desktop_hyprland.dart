@@ -115,11 +115,11 @@ final class HyprlandDesktop extends DesktopBase {
     for (final file in gtkColorFiles) {
       final dir = file.substring(0, file.lastIndexOf('/'));
       try {
-        writeText(file, css, mode: _modeOf(file));
+        writeText(file, css, mode: _modeOf(file), followLink: true);
         final gtkCss = File('$dir/gtk.css');
         final text = gtkCss.existsSync() ? gtkCss.readAsStringSync() : '';
         if (!RegExp(r'''@import\s+(url\()?["']?colors\.css''').hasMatch(text)) {
-          writeText(gtkCss.path, "@import 'colors.css';\n$text", mode: _modeOf(gtkCss.path));
+          writeText(gtkCss.path, "@import 'colors.css';\n$text", mode: _modeOf(gtkCss.path), followLink: true);
         }
       } on FileSystemException {
         return false;
@@ -177,6 +177,7 @@ final class HyprlandDesktop extends DesktopBase {
         schemeFile,
         '${const JsonEncoder.withIndent('  ').convert({'name': 'maprisma-theme', 'flavour': 'default', 'mode': scheme.mode, 'variant': 'tonalspot', 'colours': colours})}\n',
         mode: _modeOf(schemeFile),
+        followLink: true,
       );
     } on FileSystemException {
       return false;
@@ -187,7 +188,7 @@ final class HyprlandDesktop extends DesktopBase {
       colours.forEach((k, v) => lua.write('  $k = "$v",\n'));
       lua.write('}\n');
       try {
-        writeText(hyprSchemeFile, lua.toString(), mode: _modeOf(hyprSchemeFile));
+        writeText(hyprSchemeFile, lua.toString(), mode: _modeOf(hyprSchemeFile), followLink: true);
       } on FileSystemException {
         return false;
       }
@@ -326,7 +327,7 @@ final class HyprlandDesktop extends DesktopBase {
     }
     out ??= '${const JsonEncoder.withIndent('  ').convert(want)}\n';
     try {
-      writeText(path, out, mode: _modeOf(path));
+      writeText(path, out, mode: _modeOf(path), followLink: true);
       return true;
     } on FileSystemException {
       return false;
@@ -506,7 +507,7 @@ final class HyprlandDesktop extends DesktopBase {
         if (text == null) continue;
         try {
           writeText(e.key, role == FontRoleKey.ui ? _setIniLine(text, 'gtk-font-name', e.value) : _setIniLine(text, 'font', e.value, mainOnly: true),
-              mode: _modeOf(e.key));
+              mode: _modeOf(e.key), followLink: true);
         } on FileSystemException {
           return false;
         }
@@ -644,11 +645,12 @@ final class HyprlandDesktop extends DesktopBase {
         '-- next change there; delete this file to give the blur back to your own config.\n'
         'hl.config({ decoration = { blur = { enabled = ${file['enabled'] == true}, size = ${file['size']} } } })\n',
         mode: _modeOf(hyprThemeLua),
+        followLink: true,
       );
       final user = File(hyprUserLua);
       final text = user.existsSync() ? user.readAsStringSync() : '-- Personal Hyprland settings, loaded last (from hyprland.lua)\n';
       if (!text.contains('require, "hypr-theme")')) {
-        writeText(hyprUserLua, '${text.endsWith('\n') ? text : '$text\n'}\n$requireLine\n', mode: _modeOf(hyprUserLua));
+        writeText(hyprUserLua, '${text.endsWith('\n') ? text : '$text\n'}\n$requireLine\n', mode: _modeOf(hyprUserLua), followLink: true);
       }
       return true;
     } on FileSystemException {

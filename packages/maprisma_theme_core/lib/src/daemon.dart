@@ -286,6 +286,14 @@ final class _Tray extends DBusObject {
 
   @override
   Future<DBusMethodResponse> handleMethodCall(DBusMethodCall c) async {
+    try {
+      return await _handle(c);
+    } on Object {
+      return DBusMethodErrorResponse.invalidArgs(); // a malformed call never reaches the daemon
+    }
+  }
+
+  Future<DBusMethodResponse> _handle(DBusMethodCall c) async {
     if (c.interface != _iface) return DBusMethodErrorResponse.unknownInterface();
     switch (c.name) {
       case 'Activate' || 'SecondaryActivate':
@@ -363,6 +371,23 @@ final class _Menu extends DBusObject {
 
   @override
   Future<DBusMethodResponse> handleMethodCall(DBusMethodCall c) async {
+    try {
+      return await _handle(c);
+    } on Object {
+      return DBusMethodErrorResponse.invalidArgs(); // a malformed call never reaches the daemon
+    }
+  }
+
+  /// A menu action run from the bus; its failure stays in it.
+  static Future<void> _safely(Future<void> Function()? action) async {
+    try {
+      await action?.call();
+    } on Object {
+      // the menu stays; the daemon too
+    }
+  }
+
+  Future<DBusMethodResponse> _handle(DBusMethodCall c) async {
     if (c.interface != _iface) return DBusMethodErrorResponse.unknownInterface();
     final items = _items;
     switch (c.name) {
@@ -385,7 +410,7 @@ final class _Menu extends DBusObject {
         return DBusMethodSuccessResponse([const DBusVariant(DBusString(''))]);
       case 'Event':
         final id = c.values[0].asInt32(), kind = c.values[1].asString();
-        if (kind == 'clicked') unawaited(items[id]?.$2?.call());
+        if (kind == 'clicked') unawaited(_safely(items[id]?.$2));
         return DBusMethodSuccessResponse();
       case 'EventGroup':
         // a(isvu): each (id, event, data, time); unknown ids come back as errors
@@ -396,7 +421,7 @@ final class _Menu extends DBusObject {
           if (!items.containsKey(id)) {
             errors.add(id);
           } else if (f[1].asString() == 'clicked') {
-            unawaited(items[id]!.$2?.call());
+            unawaited(_safely(items[id]!.$2));
           }
         }
         return DBusMethodSuccessResponse([DBusArray.int32(errors)]);
@@ -455,9 +480,18 @@ final class Daemon {
 
   TilingRules get tiling => TilingRules.fromJson(automation['tiling']);
 
+  /// When [path] last changed, or null (missing, or gone between the look and the stat).
+  static DateTime? _modified(String path) {
+    try {
+      final f = File(path);
+      return f.existsSync() ? f.lastModifiedSync() : null;
+    } on FileSystemException {
+      return null;
+    }
+  }
+
   void _readAutomation() {
-    final f = File(ctx.paths.automationFile);
-    final stamp = f.existsSync() ? f.lastModifiedSync() : null;
+    final stamp = _modified(ctx.paths.automationFile);
     if (stamp == _automationStamp && automation.isNotEmpty) return;
     _automationStamp = stamp;
     automation = readJsonMap(ctx.paths.automationFile);
@@ -475,8 +509,7 @@ final class Daemon {
   /// kglobalaccel ([shortcutsServiceRestarted]) gets them again at once.
   Future<void> syncShortcutsIfChanged() async {
     if (!ctx.desktop.caps.contains(Cap.shortcuts) || ctx.desktop.id != 'kde' || _shortcutsSyncing) return;
-    final f = File(ctx.paths.file('shortcuts.json'));
-    final stamp = f.existsSync() ? f.lastModifiedSync() : DateTime.fromMillisecondsSinceEpoch(0);
+    final stamp = _modified(ctx.paths.file('shortcuts.json')) ?? DateTime.fromMillisecondsSinceEpoch(0);
     if (stamp == _shortcutsStamp) return;
     final now = DateTime.now();
     if (_shortcutsRetryAt != null && now.isBefore(_shortcutsRetryAt!)) return;
@@ -708,14 +741,14 @@ final class Daemon {
       languageSetting = ctx.settings.get('language') as String? ?? 'auto';
       if (lastLanguage != currentLanguage) {
         lastLanguage = currentLanguage;
-        unawaited(refreshMenu());
-        unawaited(_tray.emitSignal('org.kde.StatusNotifierItem', 'NewToolTip'));
+        unawaited(refreshMenu().catchError((_) {}));
+        if (_trayRegistered) unawaited(_tray.emitSignal('org.kde.StatusNotifierItem', 'NewToolTip').catchError((_) {}));
       }
-      unawaited(_syncShortcuts());
+      unawaited(_syncShortcuts().catchError((_) {}));
       final now = ctx.current.slug;
       if (now != theme) {
         theme = now;
-        unawaited(_tray.emitSignal('org.kde.StatusNotifierItem', 'NewToolTip'));
+        if (_trayRegistered) unawaited(_tray.emitSignal('org.kde.StatusNotifierItem', 'NewToolTip').catchError((_) {}));
       }
       if (++minute >= 12) {
         minute = 0;

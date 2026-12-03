@@ -241,12 +241,12 @@ String? cachedImageSizeProblem(String path) {
   try {
     st = FileStat.statSync(path);
   } on FileSystemException {
-    return imageSizeProblem(path);
+    return imageSizeProblem(path, wallpaper: true);
   }
   final key = (st.size, st.modified.microsecondsSinceEpoch);
   final known = _sizeChecks[path];
   if (known != null && known.$1 == key.$1 && known.$2 == key.$2) return known.$3;
-  final problem = imageSizeProblem(path);
+  final problem = imageSizeProblem(path, wallpaper: true);
   _sizeChecks.remove(path);
   _sizeChecks[path] = (key.$1, key.$2, problem);
   while (_sizeChecks.length > _maxSizeChecks) {
