@@ -12,7 +12,14 @@ const maxImagePixels = 64000000; // width × height × frames, ~256 MiB RGBA
 const maxBackgroundBytes = 50 * 1024 * 1024; // one wallpaper, whatever its source
 
 const pngMaxTextChunks = 32;
-const pngMaxCompressedMetadata = 32 * 1024; // zTXt + compressed iTXt + iCCP, in file bytes
+const pngMaxCompressedMetadata = 32 * 1024; // the one iCCP stripPngMetadata keeps, in file bytes
+// Metadata a picture may carry (all but the image itself: EXIF, XMP, ICC, APPn and comment
+// segments, text and unknown chunks, bytes after the end), zTXt/compressed iTXt/iCCP counted at
+// their inflated size, the way a decoder sees them. A camera ICC profile (~600 KiB) fits.
+const maxImageMetadata = 2 * 1024 * 1024;
+const maxJpegScans = 64; // progressive JPEGs use about a dozen
+const _maxImageWalk = 100000; // segments/chunks walked in one image
+const _maxJpegStuffing = 4000000; // 0xFF bytes skipped inside a JPEG's image data
 const pngMaxChunks = 1000000;
 const pngKeepChunks = {'IHDR', 'PLTE', 'IDAT', 'IEND', 'tRNS', 'gAMA', 'cHRM', 'sRGB', 'iCCP', 'sBIT', 'bKGD', 'pHYs'};
 const pngSignature = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
@@ -238,37 +245,221 @@ String? extensionForMime(String mime) => _mimeExts[mime.split(';').first.trim().
 /// Why a PNG's metadata chunks must not reach a decoder, or null: COSMIC's
 /// and Flutter's decoders inflate text chunks before pixels, so repeated
 /// compressed chunks are a memory bomb the pixel cap does not see.
-String? pngMetadataProblem(List<int> data) => _pngMetadataProblem(_BytesSource(Uint8List.fromList(data)));
+String? pngMetadataProblem(List<int> data) {
+  try {
+    _pngMetadata(_BytesSource(Uint8List.fromList(data)), _Budget(maxImageMetadata));
+    return null;
+  } on _Refused catch (e) {
+    return e.message;
+  }
+}
 
-String? _pngMetadataProblem(_Source s) {
+/// An image the checks refuse, with the reason shown.
+final class _Refused implements Exception {
+  const _Refused(this.message);
+  final String message;
+}
+
+String get _damagedPng => tr("damaged PNG");
+String get _unreadable => tr("unreadable image");
+
+/// What is left of [maxImageMetadata] while one picture is walked.
+final class _Budget {
+  _Budget(this.left);
+  int left;
+
+  void take(int count) {
+    left -= count;
+    if (left < 0) throw _Refused(tr("image has too much metadata"));
+  }
+}
+
+/// Counts inflated bytes against the budget (stops the decoder as soon as it runs over) and
+/// keeps their Adler-32, which ends a complete zlib stream.
+final class _InflatedSink implements Sink<List<int>> {
+  _InflatedSink(this.budget);
+  final _Budget budget;
+  int _a = 1, _b = 0;
+
+  int get adler => (_b << 16) | _a;
+
+  @override
+  void add(List<int> data) {
+    budget.take(data.length);
+    var a = _a, b = _b;
+    for (var i = 0; i < data.length; i++) {
+      a += data[i];
+      if (a >= 65521) a -= 65521;
+      b += a;
+      if (b >= 65521) b -= 65521;
+    }
+    _a = a;
+    _b = b;
+  }
+
+  @override
+  void close() {}
+}
+
+/// Inflates [length] zlib bytes at the source's position, counting what comes out. A broken,
+/// cut-off or padded stream is refused: dart:io's decoder doesn't tell a stream that stops early,
+/// so the stream's last four bytes must be the Adler-32 of everything it inflated to.
+void _inflate(_Source s, int length, _Budget budget) {
+  final sink = _InflatedSink(budget);
+  final decoder = ZLibDecoder().startChunkedConversion(sink);
+  final tail = <int>[];
+  var left = length;
+  try {
+    while (left > 0) {
+      final piece = s.read(left < 4096 ? left : 4096);
+      if (piece.isEmpty) throw _Refused(_damagedPng);
+      left -= piece.length;
+      decoder.add(piece);
+      tail.addAll(piece.length > 4 ? Uint8List.sublistView(piece, piece.length - 4) : piece);
+      if (tail.length > 4) tail.removeRange(0, tail.length - 4);
+    }
+    decoder.close();
+  } on FormatException {
+    throw _Refused(_damagedPng);
+  }
+  if (tail.length < 4 || _be(tail, 0, 4) != sink.adler) throw _Refused(_damagedPng);
+}
+
+const _pngImageChunks = {'IHDR', 'PLTE', 'IDAT', 'IEND', 'tRNS'};
+const _pngAnimationChunks = {'acTL', 'fcTL', 'fdAT'};
+
+/// Walks every chunk to IEND: APNG and damaged chunk lists are refused; every chunk but the
+/// image's own counts against [budget] (12 bytes of framing plus its body, zlib bodies inflated),
+/// and so does anything after IEND.
+void _pngMetadata(_Source s, _Budget budget) {
   s.pos = 8;
-  var texts = 0, compressed = 0, chunks = 0;
+  var texts = 0, chunks = 0;
   while (true) {
     chunks++;
-    if (chunks > pngMaxChunks) return tr("PNG has too many chunks");
+    if (chunks > pngMaxChunks) throw _Refused(tr("PNG has too many chunks"));
     final head = s.read(8);
-    if (head.length < 8) return tr("damaged PNG");
+    if (head.length < 8) throw _Refused(_damagedPng);
     final length = _be(head, 0, 4);
-    final kind = String.fromCharCodes(head.sublist(4));
-    if (length > 0x7FFFFFFF) return tr("damaged PNG");
-    final start = s.pos;
+    final kind = String.fromCharCodes(head, 4);
+    if (length > 0x7FFFFFFF) throw _Refused(_damagedPng);
+    final start = s.pos, end = start + length + 4;
+    if (end > s.length) throw _Refused(_damagedPng);
+    if (_pngAnimationChunks.contains(kind)) throw _Refused(tr("animated PNG is not supported"));
     if (kind == 'tEXt' || kind == 'zTXt' || kind == 'iTXt') {
       texts++;
-      if (kind == 'zTXt') {
-        compressed += length;
-      } else if (kind == 'iTXt') {
-        final keyword = s.read(length < 81 ? length : 81);
-        final nul = keyword.indexOf(0);
-        if (nul >= 0 && nul + 1 < keyword.length && keyword[nul + 1] == 1) compressed += length;
-      }
-    } else if (kind == 'iCCP') {
-      compressed += length;
+      if (texts > pngMaxTextChunks) throw _Refused(tr("PNG has too many text chunks"));
     }
-    if (texts > pngMaxTextChunks) return tr("PNG has too many text chunks");
-    if (compressed > pngMaxCompressedMetadata) return tr("PNG has too much compressed metadata");
-    if (kind == 'IEND') return null;
-    s.pos = start + length + 4;
-    if (s.pos > s.length) return tr("damaged PNG");
+    if (!_pngImageChunks.contains(kind)) _pngChunkMetadata(s, kind, start, length, budget);
+    if (kind == 'IEND') {
+      budget.take(s.length - end);
+      return;
+    }
+    s.pos = end;
+  }
+}
+
+/// One metadata chunk against the budget: zTXt and iCCP (keyword, NUL, method 0, zlib data) and
+/// a compressed iTXt (keyword, NUL, flag 1, method 0, language, NUL, translated keyword, NUL,
+/// zlib text) at their inflated size, any other chunk at its size.
+void _pngChunkMetadata(_Source s, String kind, int start, int length, _Budget budget) {
+  budget.take(12);
+  int? zlibAt;
+  if (kind == 'zTXt' || kind == 'iCCP') {
+    final head = s.read(length < 81 ? length : 81);
+    final nul = head.indexOf(0);
+    if (nul < 1 || nul + 1 >= head.length || head[nul + 1] != 0) throw _Refused(_damagedPng);
+    zlibAt = nul + 2;
+  } else if (kind == 'iTXt') {
+    final head = s.read(length < 65536 ? length : 65536);
+    final nul = head.indexOf(0);
+    if (nul >= 0 && nul + 1 < head.length && head[nul + 1] == 1) {
+      if (nul + 2 >= head.length || head[nul + 2] != 0) throw _Refused(_damagedPng);
+      final lang = head.indexOf(0, nul + 3);
+      final translated = lang < 0 ? -1 : head.indexOf(0, lang + 1);
+      if (translated < 0) throw _Refused(_damagedPng);
+      zlibAt = translated + 1;
+    }
+  }
+  if (zlibAt == null) {
+    budget.take(length);
+    return;
+  }
+  budget.take(zlibAt);
+  s.pos = start + zlibAt;
+  _inflate(s, length - zlibAt, budget);
+}
+
+/// Walks a JPEG's segments to EOI, the scans' image data included (metadata may follow any scan
+/// of a progressive JPEG): APPn and comment segments and anything after EOI count against
+/// [budget]; more than [maxJpegScans] scans are refused.
+void _jpegMetadata(Uint8List d, _Budget budget) {
+  var pos = 2, steps = 0, scans = 0;
+  while (true) {
+    steps++;
+    if (steps > _maxImageWalk || pos + 2 > d.length || d[pos] != 0xff) throw _Refused(_unreadable);
+    final marker = d[pos + 1];
+    if (marker == 0xff) {
+      pos++; // fill byte
+      continue;
+    }
+    if (marker == 0xd9) {
+      if (scans == 0) throw _Refused(_unreadable);
+      budget.take(d.length - pos - 2);
+      return;
+    }
+    if (marker == 0x01 || (marker >= 0xd0 && marker <= 0xd8)) {
+      pos += 2;
+      continue;
+    }
+    if (pos + 4 > d.length) throw _Refused(_unreadable);
+    final length = _be(d, pos + 2, 2);
+    final end = pos + 2 + length;
+    if (length < 2 || end > d.length) throw _Refused(_unreadable);
+    if ((marker >= 0xe0 && marker <= 0xef) || marker == 0xfe) budget.take(end - pos);
+    pos = end;
+    if (marker == 0xda) {
+      scans++;
+      if (scans > maxJpegScans) throw _Refused(tr("JPEG has too many scans"));
+      pos = _entropyEnd(d, pos);
+    }
+  }
+}
+
+/// Where a scan's image data ends: the next 0xFF that starts a marker (0xFF00 is a stuffed byte,
+/// 0xFFD0–D7 are restart markers inside the data).
+int _entropyEnd(Uint8List d, int pos) {
+  for (var i = 0; i < _maxJpegStuffing; i++) {
+    final found = d.indexOf(0xff, pos);
+    if (found < 0 || found + 1 >= d.length) throw _Refused(_unreadable);
+    final follow = d[found + 1];
+    if (follow == 0x00 || (follow >= 0xd0 && follow <= 0xd7)) {
+      pos = found + 2;
+      continue;
+    }
+    return found;
+  }
+  throw _Refused(_unreadable);
+}
+
+const _webpImageChunks = {'VP8X', 'VP8 ', 'VP8L', 'ALPH', 'ANIM', 'ANMF'};
+
+/// Walks a WebP's chunks to its RIFF size: every chunk but the image's own (EXIF, XMP, ICCP,
+/// unknown ones) and anything after the RIFF size count against [budget].
+void _webpMetadata(Uint8List d, _Budget budget) {
+  if (d.length < 12) throw _Refused(_unreadable);
+  final limit = 8 + _le(d, 4, 4);
+  if (limit > d.length || limit < 20) throw _Refused(_unreadable);
+  budget.take(d.length - limit);
+  var pos = 12, steps = 0;
+  while (pos < limit) {
+    steps++;
+    if (steps > _maxImageWalk || pos + 8 > limit) throw _Refused(_unreadable);
+    final kind = String.fromCharCodes(d, pos, pos + 4);
+    final size = _le(d, pos + 4, 4);
+    final end = pos + 8 + size + (size & 1);
+    if (end > limit) throw _Refused(_unreadable);
+    if (!_webpImageChunks.contains(kind)) budget.take(end - pos);
+    pos = end;
   }
 }
 
@@ -315,11 +506,27 @@ String? _sizeVerdict((int, int, int)? size, String? meta) {
   return null;
 }
 
-String? _check(_Source s) {
+/// [full]: also walk a JPEG's or WebP's whole file (the source must be in memory), as the
+/// checks before a wallpaper goes to the desktop do; a PNG is always walked to its end.
+String? _check(_Source s, {bool full = false}) {
   final size = _headerSize(s);
   s.pos = 0;
-  final png = isPng(s.read(8));
-  final meta = size != null && png ? _pngMetadataProblem(s) : null;
+  final head = s.read(12);
+  String? meta;
+  if (size != null) {
+    final budget = _Budget(maxImageMetadata);
+    try {
+      if (isPng(head)) {
+        _pngMetadata(s, budget);
+      } else if (full && s is _BytesSource && _startsWith(head, const [0xff, 0xd8, 0xff])) {
+        _jpegMetadata(s.data, budget);
+      } else if (full && s is _BytesSource && _ascii(head, 0, 'RIFF') && _ascii(head, 8, 'WEBP')) {
+        _webpMetadata(s.data, budget);
+      }
+    } on _Refused catch (e) {
+      meta = e.message;
+    }
+  }
   return _sizeVerdict(size, meta);
 }
 
@@ -329,13 +536,13 @@ String? _check(_Source s) {
 String? imageSizeProblem(String path) {
   RandomAccessFile? raf;
   try {
-    if (FileStat.statSync(path).type != FileSystemEntityType.file) return tr("unreadable image");
+    if (FileStat.statSync(path).type != FileSystemEntityType.file) return _unreadable;
     raf = File(path).openSync();
     return _check(_FileSource(raf));
   } on FileSystemException {
-    return tr("unreadable image");
+    return _unreadable;
   } on RangeError {
-    return tr("unreadable image");
+    return _unreadable;
   } finally {
     raf?.closeSync();
   }
@@ -346,7 +553,39 @@ String? imageBytesProblem(Uint8List data) {
   try {
     return _check(_BytesSource(data));
   } on RangeError {
-    return tr("unreadable image");
+    return _unreadable;
+  }
+}
+
+/// Why the picture at [path] must not be handed to the desktop as its wallpaper, or null. The
+/// desktop gets the original file (not a cleaned copy), so on top of [imageSizeProblem]: at most
+/// [maxBackgroundBytes], and a JPEG or WebP is walked to its end like a PNG (metadata within
+/// [maxImageMetadata], at most [maxJpegScans] scans, nothing hidden after the image). Every
+/// backend's setWallpaper runs it right before the desktop call.
+String? wallpaperProblem(String path) {
+  RandomAccessFile? raf;
+  try {
+    if (FileStat.statSync(path).type != FileSystemEntityType.file) return _unreadable;
+    raf = File(path).openSync();
+    final length = raf.lengthSync();
+    if (length > maxBackgroundBytes) return tr("image too large (max 50 MiB)");
+    final data = raf.readSync(length + 1);
+    if (data.length > maxBackgroundBytes) return tr("image too large (max 50 MiB)");
+    return wallpaperBytesProblem(data);
+  } on FileSystemException {
+    return _unreadable;
+  } finally {
+    raf?.closeSync();
+  }
+}
+
+/// [wallpaperProblem] for the bytes of a picture.
+String? wallpaperBytesProblem(Uint8List data) {
+  if (data.length > maxBackgroundBytes) return tr("image too large (max 50 MiB)");
+  try {
+    return _check(_BytesSource(data), full: true);
+  } on RangeError {
+    return _unreadable;
   }
 }
 

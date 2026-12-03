@@ -423,7 +423,7 @@ class PresetUndo {
       await applyTheme(
         ctx,
         s['theme'] as String,
-        wallpaper: s['wallpaper'] as String?,
+        wallpaper: usableWallpaper(s['wallpaper'] as String?), // the one before, if it still passes
       );
       if (s['look'] is Map) await restoreLook(ctx, Map<String, dynamic>.from(s['look'] as Map));
     }

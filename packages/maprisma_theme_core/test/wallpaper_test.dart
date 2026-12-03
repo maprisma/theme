@@ -38,6 +38,35 @@ Uint8List jpeg(int width, int height) => Uint8List.fromList([
   0xff, 0xd9,
 ]);
 
+/// zlib data that inflates to [size] bytes (zeros: a few KiB on disk).
+List<int> _zlib(int size) => ZLibEncoder(level: 9).convert(Uint8List(size));
+
+/// A JPEG the full walk reads to EOI: [segments] (whole segments, marker included) before SOF0,
+/// then [scans] scans with a little entropy data each (a stuffed 0xFF00 and a restart marker).
+Uint8List scanJpeg({int scans = 1, List<List<int>> segments = const [], List<int> after = const []}) => Uint8List.fromList([
+  0xff, 0xd8, 0xff, 0xe0, 0, 16, ...ascii.encode('JFIF'), 0, 1, 1, 0, 0, 1, 0, 1, 0, 0,
+  for (final seg in segments) ...seg,
+  0xff, 0xc0, 0, 11, 8, 0, 16, 0, 16, 1, 1, 0x11, 0,
+  for (var i = 0; i < scans; i++) ...[0xff, 0xda, 0, 8, 1, 1, 0, 0, 0x3f, 0, 0x12, 0xff, 0x00, 0x34, 0xff, 0xd0, 0x56],
+  0xff, 0xd9,
+  ...after,
+]);
+
+/// A JPEG APPn (or COM) segment with [size] bytes of payload (at most 65533).
+List<int> _segment(int marker, int size) => [0xff, marker, (size + 2) >> 8, (size + 2) & 255, ...List.filled(size, 7)];
+
+/// A still lossless WebP of 16×16 with [extra] chunks after the image.
+Uint8List webp({List<List<int>> extra = const [], List<int> after = const []}) {
+  List<int> chunk(String kind, List<int> data) =>
+      [...ascii.encode(kind), data.length & 255, (data.length >> 8) & 255, (data.length >> 16) & 255, data.length >> 24, ...data, if (data.length.isOdd) 0];
+  const bits = 15 | (15 << 14);
+  final body = [...ascii.encode('WEBP'), ...chunk('VP8L', [0x2f, bits & 255, (bits >> 8) & 255, (bits >> 16) & 255, bits >> 24, 0, 0]), for (final e in extra) ...e];
+  return Uint8List.fromList([...ascii.encode('RIFF'), body.length & 255, (body.length >> 8) & 255, (body.length >> 16) & 255, body.length >> 24, ...body, ...after]);
+}
+
+List<int> _webpChunk(String kind, int size) =>
+    [...ascii.encode(kind), size & 255, (size >> 8) & 255, (size >> 16) & 255, size >> 24, ...List.filled(size + (size & 1), 3)];
+
 /// support.dart's tinyPng with its IDAT length fixed (it says 13 for 10
 /// bytes, which the strict chunk walk calls a damaged PNG).
 final validPng = Uint8List.fromList(tinyPng)..[36] = 0x0A;
@@ -75,12 +104,86 @@ void main() {
     test('PNG metadata limits and stripping', () {
       final many = png(extra: [for (var i = 0; i < 40; i++) _chunk('tEXt', ascii.encode('k\x00v'))]);
       expect(pngMetadataProblem(many), 'PNG has too many text chunks');
-      final big = png(extra: [_chunk('zTXt', List.filled(40 * 1024, 1))]);
-      expect(pngMetadataProblem(big), 'PNG has too much compressed metadata');
+      final big = png(extra: [_chunk('zTXt', [...ascii.encode('k'), 0, 0, ...ZLibEncoder(level: 9).convert(Uint8List(3 << 20))])]);
+      expect(pngMetadataProblem(big), 'image has too much metadata');
       final stripped = stripPngMetadata(many);
       expect(pngMetadataProblem(stripped), isNull);
       expect(stripped.length, lessThan(many.length));
       expect(String.fromCharCodes(stripped).contains('tEXt'), isFalse);
+    });
+
+    group('wallpaper checks (what the desktop gets)', () {
+      test('PNG: compressed metadata counts at its inflated size', () {
+        final ztxt = png(extra: [_chunk('zTXt', [...ascii.encode('Comment'), 0, 0, ..._zlib(3 << 20)])]);
+        expect(ztxt.length, lessThan(16 * 1024));
+        expect(wallpaperBytesProblem(ztxt), 'image has too much metadata');
+        expect(imageBytesProblem(ztxt), 'image has too much metadata');
+        final itxt = png(extra: [_chunk('iTXt', [...ascii.encode('XML'), 0, 1, 0, ...ascii.encode('en'), 0, 0, ..._zlib(3 << 20)])]);
+        expect(itxt.length, lessThan(16 * 1024));
+        expect(wallpaperBytesProblem(itxt), 'image has too much metadata');
+        final iccp = png(extra: [_chunk('iCCP', [...ascii.encode('icc'), 0, 0, ..._zlib(3 << 20)])]);
+        expect(wallpaperBytesProblem(iccp), 'image has too much metadata');
+        // Many small ones add up.
+        final many = png(extra: [for (var i = 0; i < 30; i++) _chunk('zTXt', [...ascii.encode('k'), 0, 0, ..._zlib(100 * 1024)])]);
+        expect(wallpaperBytesProblem(many), 'image has too much metadata');
+      });
+
+      test('PNG: a camera colour profile and small text pass', () {
+        final profile = List<int>.generate(600 * 1024, (i) => (i * 31 + i ~/ 7) & 255);
+        final iccp = png(extra: [
+          _chunk('iCCP', [...ascii.encode('Camera RGB'), 0, 0, ...ZLibEncoder().convert(profile)]),
+          _chunk('zTXt', [...ascii.encode('Comment'), 0, 0, ...ZLibEncoder().convert(ascii.encode('hello'))]),
+          _chunk('iTXt', [...ascii.encode('Title'), 0, 0, 0, 0, 0, ...ascii.encode('plain')]),
+        ]);
+        expect(wallpaperBytesProblem(iccp), isNull);
+        expect(imageBytesProblem(iccp), isNull);
+        expect(wallpaperBytesProblem(validPng), isNull);
+      });
+
+      test('PNG: broken or cut-off zlib, APNG, data after IEND', () {
+        final z = ZLibEncoder().convert(ascii.encode('hello hello hello'));
+        expect(wallpaperBytesProblem(png(extra: [_chunk('zTXt', [...ascii.encode('k'), 0, 0, ...z.sublist(0, z.length - 2)])])), 'damaged PNG');
+        expect(wallpaperBytesProblem(png(extra: [_chunk('zTXt', [...ascii.encode('k'), 0, 0, ...z, 1, 2, 3, 4])])), 'damaged PNG');
+        expect(wallpaperBytesProblem(png(extra: [_chunk('zTXt', [...ascii.encode('k'), 0, 0, ...List.filled(64, 9)])])), 'damaged PNG');
+        expect(wallpaperBytesProblem(png(extra: [_chunk('acTL', [0, 0, 0, 2, 0, 0, 0, 0])])), 'animated PNG is not supported');
+        expect(imageBytesProblem(png(extra: [_chunk('fcTL', List.filled(26, 0))])), 'animated PNG is not supported');
+        expect(wallpaperBytesProblem(Uint8List.fromList([...validPng, ...List.filled(3 << 20, 0)])), 'image has too much metadata');
+        expect(wallpaperBytesProblem(Uint8List.fromList([...validPng, ...List.filled(1024, 0)])), isNull);
+      });
+
+      test('JPEG: APPn/COM segments and trailing bytes count; at most 64 scans', () {
+        expect(wallpaperBytesProblem(scanJpeg()), isNull);
+        expect(wallpaperBytesProblem(scanJpeg(segments: [for (var i = 0; i < 40; i++) _segment(0xe3, 65533)])), 'image has too much metadata');
+        expect(wallpaperBytesProblem(scanJpeg(segments: [for (var i = 0; i < 40; i++) _segment(0xfe, 65533)])), 'image has too much metadata');
+        expect(wallpaperBytesProblem(scanJpeg(segments: [for (var i = 0; i < 9; i++) _segment(0xe2, 65533)])), isNull); // ~600 KiB ICC
+        expect(wallpaperBytesProblem(scanJpeg(after: List.filled(3 << 20, 0))), 'image has too much metadata');
+        expect(wallpaperBytesProblem(scanJpeg(scans: 64)), isNull);
+        expect(wallpaperBytesProblem(scanJpeg(scans: 65)), 'JPEG has too many scans');
+        expect(wallpaperBytesProblem(jpeg(16, 16)), 'unreadable image'); // no image data at all
+        expect(imageBytesProblem(scanJpeg(scans: 65)), isNull); // lists read headers only
+      });
+
+      test('WebP: unknown chunks and data past the RIFF size count', () {
+        expect(wallpaperBytesProblem(webp()), isNull);
+        expect(wallpaperBytesProblem(webp(extra: [_webpChunk('EXIF', 1024)])), isNull);
+        expect(wallpaperBytesProblem(webp(extra: [_webpChunk('ABCD', 3 << 20)])), 'image has too much metadata');
+        expect(wallpaperBytesProblem(webp(extra: [_webpChunk('XMP ', 3 << 20)])), 'image has too much metadata');
+        expect(wallpaperBytesProblem(webp(after: List.filled(3 << 20, 0))), 'image has too much metadata');
+      });
+
+      test('files: regular, at most 50 MiB', () {
+        final dir = Directory.systemTemp.createTempSync('wp-check-');
+        addTearDown(() => dir.deleteSync(recursive: true));
+        final ok = File('${dir.path}/ok.jpg')..writeAsBytesSync(scanJpeg());
+        expect(wallpaperProblem(ok.path), isNull);
+        final big = File('${dir.path}/big.png')..writeAsBytesSync(validPng);
+        big.openSync(mode: FileMode.append)
+          ..truncateSync(maxBackgroundBytes + 1)
+          ..closeSync();
+        expect(wallpaperProblem(big.path), 'image too large (max 50 MiB)');
+        expect(wallpaperProblem(dir.path), 'unreadable image');
+        expect(wallpaperProblem('${dir.path}/missing.png'), 'unreadable image');
+      });
     });
 
     test('HEIF: no meta box is refused before any decoder', () {
@@ -165,6 +268,26 @@ void main() {
       expect(errors, contains('giant.png: image too large to show'));
       final meta = File('${env.paths.backgrounds}/nord/meta.png').readAsBytesSync();
       expect(pngMetadataProblem(meta), isNull);
+    });
+
+    test('a wallpaper that fails the checks never reaches the desktop', () async {
+      final dir = addTheme(env, 'nord', wallpapers: ['a.png', 'b.png']);
+      await env.core.call('themes.apply', {'slug': 'nord'});
+      final bomb = '$dir/backgrounds/b.png';
+      File(bomb).writeAsBytesSync(png(extra: [_chunk('zTXt', [...ascii.encode('k'), 0, 0, ..._zlib(3 << 20)])]));
+      env.desktop.calls.clear();
+      final current = env.desktop.wallpaper();
+      await expectLater(
+        env.core.call('themes.apply', {'slug': 'nord', 'wallpaper': bomb}),
+        throwsA(isA<RouteError>().having((e) => e.code, 'code', 'bad_image').having((e) => e.message, 'message', 'image has too much metadata')),
+      );
+      await expectLater(
+        env.core.call('wallpapers.set', {'slug': 'nord', 'path': bomb}),
+        throwsA(isA<RouteError>().having((e) => e.code, 'code', 'bad_image')),
+      );
+      await expectLater(env.core.call('wallpapers.preview', {'path': bomb}), throwsA(isA<RouteError>()));
+      expect(env.desktop.calls, isEmpty);
+      expect(env.desktop.wallpaper(), current);
     });
 
     test('hide and unhide: added files move to .hidden, shipped ones are listed; last visible refused', () async {

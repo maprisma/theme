@@ -108,9 +108,15 @@ Future<Map<String, String>> themeColors(Ctx ctx, ThemeInfo theme) async {
 /// (docs/multi-desktop.md), so on a desktop without a backend only the app
 /// templates change. A COSMIC RON theme is applied as its colors where the
 /// desktop cannot take RON files.
-/// [wallpaper]: a file to show instead of the theme's start wallpaper.
+/// [wallpaper]: a file to show instead of the theme's start wallpaper; one that fails
+/// [wallpaperProblem] is refused before anything changes (the backend checks it again right
+/// before the desktop gets it).
 Future<Map<String, dynamic>> applyTheme(Ctx ctx, String slug, {String? wallpaper, bool remember = true}) async {
   final theme = ctx.theme(slug);
+  if (wallpaper != null) {
+    final problem = wallpaperProblem(wallpaper);
+    if (problem != null) throw RouteError('bad_image', problem);
+  }
   // A look's text colour in place of the theme's foreground (theme files stay as they are).
   final textColor = lookTextColor(ctx, theme);
   var resolved = await themeColors(ctx, theme);
@@ -194,9 +200,13 @@ Future<Map<String, dynamic>> catchUpDesktop(Ctx ctx) async {
   final slug = desktopBehind(ctx);
   if (slug == null) return {'caught_up': null};
   final wp = ctx.current.wallpaper;
-  final r = await applyTheme(ctx, slug, wallpaper: wp != null && File(wp).existsSync() ? wp : null, remember: false);
+  final r = await applyTheme(ctx, slug, wallpaper: usableWallpaper(wp), remember: false);
   return {'caught_up': slug, 'done': r['done']};
 }
+
+/// [path] when it is a file the desktop may get as its wallpaper ([wallpaperProblem]), else null:
+/// for applying a theme again with the wallpaper in use, which may no longer pass.
+String? usableWallpaper(String? path) => path != null && File(path).existsSync() && wallpaperProblem(path) == null ? path : null;
 
 /// Sets the background of the theme in use (and remembers it for the theme).
 Future<bool> setBackground(Ctx ctx, String path, {bool remember = true}) async {

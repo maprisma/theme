@@ -7,7 +7,7 @@ import 'i18n.dart';
 
 import 'dart:convert';
 
-import 'apply.dart' show applyTheme, themeColors;
+import 'apply.dart' show applyTheme, themeColors, usableWallpaper;
 import 'auto.dart' show autoLocked, validSlug;
 import 'context.dart';
 import 'custom.dart' show fontRe;
@@ -340,7 +340,7 @@ Future<List<String>> lookPending(Ctx ctx, ThemeInfo theme) async {
 /// again (its colours carry it), else only fonts and blur.
 Future<List<String>> _applyLookNow(Ctx ctx, ThemeInfo theme) async {
   if (!_textColorPending(ctx, theme, Looks(ctx).of(theme.slug))) return applyLook(ctx, theme);
-  final r = await applyTheme(ctx, theme.slug, wallpaper: ctx.current.wallpaper, remember: false);
+  final r = await applyTheme(ctx, theme.slug, wallpaper: usableWallpaper(ctx.current.wallpaper), remember: false);
   return [
     'text_color',
     for (final k in (r['done'] as List).cast<String>()) if (k == 'font' || k == 'ui_font' || k == 'blur') k == 'font' ? 'mono_font' : k,

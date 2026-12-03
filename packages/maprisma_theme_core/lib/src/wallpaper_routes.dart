@@ -140,7 +140,7 @@ Map<String, Handler> wallpaperRoutes(Ctx ctx, {Fetch? fetch}) {
       final theme = ctx.theme(validSlug(optStr(p, 'slug') ?? ctx.current.slug));
       final w = listBackgrounds(ctx.paths, theme).where((x) => x.path == path && !x.hidden).firstOrNull;
       if (w == null) throw RouteError('not_found', trf("not a visible wallpaper of {0}", [theme.name]));
-      final problem = imageSizeProblem(path);
+      final problem = wallpaperProblem(path);
       if (problem != null) throw RouteError('bad_image', problem);
       if (theme.slug != ctx.current.slug) {
         // Another theme: its start wallpaper next time it is applied.
@@ -157,7 +157,7 @@ Map<String, Handler> wallpaperRoutes(Ctx ctx, {Fetch? fetch}) {
     'wallpapers.preview': (p) async {
       final path = str(p, 'path');
       if (!path.startsWith('/') || !imageExts.contains(extOf(path))) throw RouteError('bad_params', 'path');
-      final problem = imageSizeProblem(path);
+      final problem = wallpaperProblem(path);
       if (problem != null) throw RouteError('bad_image', problem);
       if (!previewing) beforePreview = await ctx.desktop.snapshotBackground();
       previewing = true;

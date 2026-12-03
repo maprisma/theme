@@ -763,5 +763,8 @@
   "For {0} on workspaces without a layout of their own. Click again to reset to {1}.": "Per {0} sugli spazi senza layout proprio. Fai di nuovo clic per ripristinare a {1}.",
   "Tab to the preview: + and − change the limit, ↑/↓ the layout, [ and ] the split, Home resets split, ←/→ choose a window.": "Tab all'anteprima: + e − cambiano il limite, ↑/↓ il layout, [ e ] la divisione, Home la ripristina, ←/→ scelgono una finestra.",
   "Maprisma Theme daemon arranges windows on Hyprland: window limits, layout presets, split ratios, and overflow apply at once. Native leaves Hyprland's own tiling as it is.": "Il servizio Maprisma Theme dispone le finestre su Hyprland: limiti, preset di layout, divisioni e overflow si applicano subito. Nativo lascia invariato il tiling di Hyprland.",
-  "Tiling is off (All Workspaces): layout presets and split ratios still apply to Hyprland workspaces; window limits and overflow wait until Tiling active is on.": "Tiling disattivato (Tutti gli spazi): i preset di layout e le divisioni continuano ad applicarsi agli spazi Hyprland; limiti e overflow attendono l'attivazione di «Tiling attivo»."
+  "Tiling is off (All Workspaces): layout presets and split ratios still apply to Hyprland workspaces; window limits and overflow wait until Tiling active is on.": "Tiling disattivato (Tutti gli spazi): i preset di layout e le divisioni continuano ad applicarsi agli spazi Hyprland; limiti e overflow attendono l'attivazione di «Tiling attivo».",
+  "image has too much metadata": "l’immagine ha troppi metadati",
+  "animated PNG is not supported": "i PNG animati non sono supportati",
+  "JPEG has too many scans": "il JPEG ha troppe scansioni"
 }

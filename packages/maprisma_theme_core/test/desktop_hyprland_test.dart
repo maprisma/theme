@@ -4,7 +4,11 @@ import 'dart:io';
 import 'package:maprisma_theme_core/maprisma_theme_core.dart';
 import 'package:maprisma_theme_core/src/desktop_hyprland.dart';
 import 'package:maprisma_theme_core/src/shell_scheme.dart';
+import 'package:image/image.dart' as img;
 import 'package:test/test.dart';
+
+/// A real 2×2 PNG: setWallpaper hands only pictures that pass wallpaperProblem to the shell.
+final okPng = img.encodePng(img.Image(width: 2, height: 2));
 
 /// Every key Caelestia's scheme.json had: the Maprisma apps may read any of them.
 const caelestiaKeys = [
@@ -264,7 +268,7 @@ void main() {
     expect(d.wallpaper(), '/pics/a.jpg');
     expect(await d.snapshotBackground(), {'path': '/pics/a.jpg'});
 
-    final good = File('${root.path}/good "b".png')..writeAsStringSync('x');
+    final good = File('${root.path}/good "b".png')..writeAsBytesSync(okPng);
     expect(await d.setWallpaper(good.path), isTrue);
     expect(
       File(shellJson()).readAsStringSync(),
@@ -281,9 +285,31 @@ void main() {
     expect(d.wallpaper(), good.path);
   });
 
+  test('wallpaper: a picture that fails wallpaperProblem is never written to shell.json', () async {
+    final d = desktop();
+    final bomb = File('${root.path}/bomb.png')
+      ..writeAsBytesSync([
+        ...okPng.sublist(0, okPng.length - 12), // up to IEND
+        ...[0, 0, 0, 0], ...ascii.encode('acTL'), 0, 0, 0, 0, // APNG chunk after the image (length 0)
+        ...okPng.sublist(okPng.length - 12),
+      ]);
+    expect(await d.setWallpaper(bomb.path), isFalse);
+    final big = File('${root.path}/big.png')..writeAsBytesSync(okPng);
+    big.openSync(mode: FileMode.append)
+      ..truncateSync(50 * 1024 * 1024 + 1)
+      ..closeSync();
+    expect(await d.setWallpaper(big.path), isFalse);
+    // Through a link, the file the shell would load is the one checked.
+    final link = Link('${root.path}/link.png')..createSync(big.path);
+    expect(await d.setWallpaper(link.path), isFalse);
+    expect(File(shellJson()).existsSync(), isFalse);
+    final good = File('${root.path}/good.png')..writeAsBytesSync(okPng);
+    expect(await d.setWallpaper(good.path), isTrue);
+  });
+
   test('no shell.json yet: created with the key; a broken one is left alone', () async {
     final d = desktop();
-    final pic = File('${root.path}/p.png')..writeAsStringSync('x');
+    final pic = File('${root.path}/p.png')..writeAsBytesSync(okPng);
     expect(await d.setWallpaper(pic.path), isTrue);
     expect(jsonDecode(File(shellJson()).readAsStringSync()), {'wallpaper': pic.path});
 
@@ -296,7 +322,7 @@ void main() {
     File(shellJson())
       ..createSync(recursive: true)
       ..writeAsStringSync('{"idle": {"lock": 180}}');
-    final pic = File('${root.path}/p.png')..writeAsStringSync('x');
+    final pic = File('${root.path}/p.png')..writeAsBytesSync(okPng);
     expect(await desktop().setWallpaper(pic.path), isTrue);
     expect(jsonDecode(File(shellJson()).readAsStringSync()), {
       'idle': {'lock': 180},
@@ -308,7 +334,7 @@ void main() {
     final d = desktop();
     final snap = await d.snapshotBackground();
     expect(snap, {'path': null});
-    final pic = File('${root.path}/p.png')..writeAsStringSync('x');
+    final pic = File('${root.path}/p.png')..writeAsBytesSync(okPng);
     await d.setWallpaper(pic.path);
     expect(await d.restoreBackground(snap), isTrue);
     expect(jsonDecode(File(shellJson()).readAsStringSync()), {'wallpaper': ''});

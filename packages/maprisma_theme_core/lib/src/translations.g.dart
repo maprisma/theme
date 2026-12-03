@@ -1458,7 +1458,10 @@ const translationCatalogs = <String, Map<String, String>>{
     "For {0} on workspaces without a layout of their own. Click again to reset to {1}.": "For {0} on workspaces without a layout of their own. Click again to reset to {1}.",
     "Tab to the preview: + and − change the limit, ↑/↓ the layout, [ and ] the split, Home resets split, ←/→ choose a window.": "Tab to the preview: + and − change the limit, ↑/↓ the layout, [ and ] the split, Home resets split, ←/→ choose a window.",
     "Maprisma Theme daemon arranges windows on Hyprland: window limits, layout presets, split ratios, and overflow apply at once. Native leaves Hyprland's own tiling as it is.": "Maprisma Theme daemon arranges windows on Hyprland: window limits, layout presets, split ratios, and overflow apply at once. Native leaves Hyprland's own tiling as it is.",
-    "Tiling is off (All Workspaces): layout presets and split ratios still apply to Hyprland workspaces; window limits and overflow wait until Tiling active is on.": "Tiling is off (All Workspaces): layout presets and split ratios still apply to Hyprland workspaces; window limits and overflow wait until Tiling active is on."
+    "Tiling is off (All Workspaces): layout presets and split ratios still apply to Hyprland workspaces; window limits and overflow wait until Tiling active is on.": "Tiling is off (All Workspaces): layout presets and split ratios still apply to Hyprland workspaces; window limits and overflow wait until Tiling active is on.",
+    "image has too much metadata": "image has too much metadata",
+    "animated PNG is not supported": "animated PNG is not supported",
+    "JPEG has too many scans": "JPEG has too many scans"
   },
   "de": {
     "A key that applies this theme from anywhere": "Eine Taste, die dieses Theme von überall anwendet",
@@ -2918,7 +2921,10 @@ const translationCatalogs = <String, Map<String, String>>{
     "For {0} on workspaces without a layout of their own. Click again to reset to {1}.": "Für {0} auf Arbeitsbereichen ohne eigenes Layout. Erneut klicken zum Zurücksetzen auf {1}.",
     "Tab to the preview: + and − change the limit, ↑/↓ the layout, [ and ] the split, Home resets split, ←/→ choose a window.": "Tab zur Vorschau: + und − ändern das Limit, ↑/↓ das Layout, [ und ] die Aufteilung, Pos1 setzt sie zurück, ←/→ wählen ein Fenster.",
     "Maprisma Theme daemon arranges windows on Hyprland: window limits, layout presets, split ratios, and overflow apply at once. Native leaves Hyprland's own tiling as it is.": "Der Maprisma-Theme-Dienst ordnet Fenster unter Hyprland an: Fenstergrenzen, Layout-Presets, Aufteilungen und Überlauf greifen sofort. Nativ belässt das eigene Tiling von Hyprland.",
-    "Tiling is off (All Workspaces): layout presets and split ratios still apply to Hyprland workspaces; window limits and overflow wait until Tiling active is on.": "Tiling ist aus (Alle Arbeitsbereiche): Layout-Presets und Aufteilungen gelten weiter für Hyprland-Arbeitsbereiche; Fenstergrenzen und Überlauf warten, bis „Tiling aktiv“ eingeschaltet ist."
+    "Tiling is off (All Workspaces): layout presets and split ratios still apply to Hyprland workspaces; window limits and overflow wait until Tiling active is on.": "Tiling ist aus (Alle Arbeitsbereiche): Layout-Presets und Aufteilungen gelten weiter für Hyprland-Arbeitsbereiche; Fenstergrenzen und Überlauf warten, bis „Tiling aktiv“ eingeschaltet ist.",
+    "image has too much metadata": "Bild hat zu viele Metadaten",
+    "animated PNG is not supported": "animierte PNGs werden nicht unterstützt",
+    "JPEG has too many scans": "JPEG hat zu viele Scans"
   },
   "fr": {
     "A key that applies this theme from anywhere": "Une touche qui applique ce thème de partout",
@@ -4378,7 +4384,10 @@ const translationCatalogs = <String, Map<String, String>>{
     "For {0} on workspaces without a layout of their own. Click again to reset to {1}.": "Pour {0} sur les espaces sans disposition propre. Cliquez à nouveau pour réinitialiser sur {1}.",
     "Tab to the preview: + and − change the limit, ↑/↓ the layout, [ and ] the split, Home resets split, ←/→ choose a window.": "Tab vers l'aperçu : + et − changent la limite, ↑/↓ la disposition, [ et ] le partage, Début le réinitialise, ←/→ choisissent une fenêtre.",
     "Maprisma Theme daemon arranges windows on Hyprland: window limits, layout presets, split ratios, and overflow apply at once. Native leaves Hyprland's own tiling as it is.": "Le service Maprisma Theme organise les fenêtres sous Hyprland : limites, préréglages, ratios de partage et débordement s'appliquent immédiatement. Natif conserve le tiling propre de Hyprland.",
-    "Tiling is off (All Workspaces): layout presets and split ratios still apply to Hyprland workspaces; window limits and overflow wait until Tiling active is on.": "Tiling désactivé (Tous les espaces) : les préréglages et ratios de partage s'appliquent toujours aux espaces Hyprland ; les limites et le débordement attendent l'activation de « Tiling actif »."
+    "Tiling is off (All Workspaces): layout presets and split ratios still apply to Hyprland workspaces; window limits and overflow wait until Tiling active is on.": "Tiling désactivé (Tous les espaces) : les préréglages et ratios de partage s'appliquent toujours aux espaces Hyprland ; les limites et le débordement attendent l'activation de « Tiling actif ».",
+    "image has too much metadata": "l’image a trop de métadonnées",
+    "animated PNG is not supported": "les PNG animés ne sont pas pris en charge",
+    "JPEG has too many scans": "le JPEG a trop de passes (scans)"
   },
   "es": {
     "A key that applies this theme from anywhere": "Una tecla que aplica este tema desde cualquier lugar",
@@ -5838,7 +5847,10 @@ const translationCatalogs = <String, Map<String, String>>{
     "For {0} on workspaces without a layout of their own. Click again to reset to {1}.": "Para {0} en espacios sin diseño propio. Haz clic de nuevo para restablecer a {1}.",
     "Tab to the preview: + and − change the limit, ↑/↓ the layout, [ and ] the split, Home resets split, ←/→ choose a window.": "Tab a la vista previa: + y − cambian el límite, ↑/↓ el diseño, [ y ] la división, Inicio la restablece, ←/→ eligen una ventana.",
     "Maprisma Theme daemon arranges windows on Hyprland: window limits, layout presets, split ratios, and overflow apply at once. Native leaves Hyprland's own tiling as it is.": "El servicio Maprisma Theme organiza las ventanas en Hyprland: límites, diseños preajustados, proporciones y desbordamiento se aplican al instante. Nativo mantiene el tiling propio de Hyprland.",
-    "Tiling is off (All Workspaces): layout presets and split ratios still apply to Hyprland workspaces; window limits and overflow wait until Tiling active is on.": "Tiling desactivado (Todos los espacios): los diseños y proporciones siguen aplicándose a los espacios de Hyprland; los límites y el desbordamiento esperan hasta activar «Tiling activo»."
+    "Tiling is off (All Workspaces): layout presets and split ratios still apply to Hyprland workspaces; window limits and overflow wait until Tiling active is on.": "Tiling desactivado (Todos los espacios): los diseños y proporciones siguen aplicándose a los espacios de Hyprland; los límites y el desbordamiento esperan hasta activar «Tiling activo».",
+    "image has too much metadata": "la imagen tiene demasiados metadatos",
+    "animated PNG is not supported": "los PNG animados no son compatibles",
+    "JPEG has too many scans": "el JPEG tiene demasiados escaneos"
   },
   "it": {
     "A key that applies this theme from anywhere": "Un tasto che applica questo tema ovunque",
@@ -7298,7 +7310,10 @@ const translationCatalogs = <String, Map<String, String>>{
     "For {0} on workspaces without a layout of their own. Click again to reset to {1}.": "Per {0} sugli spazi senza layout proprio. Fai di nuovo clic per ripristinare a {1}.",
     "Tab to the preview: + and − change the limit, ↑/↓ the layout, [ and ] the split, Home resets split, ←/→ choose a window.": "Tab all'anteprima: + e − cambiano il limite, ↑/↓ il layout, [ e ] la divisione, Home la ripristina, ←/→ scelgono una finestra.",
     "Maprisma Theme daemon arranges windows on Hyprland: window limits, layout presets, split ratios, and overflow apply at once. Native leaves Hyprland's own tiling as it is.": "Il servizio Maprisma Theme dispone le finestre su Hyprland: limiti, preset di layout, divisioni e overflow si applicano subito. Nativo lascia invariato il tiling di Hyprland.",
-    "Tiling is off (All Workspaces): layout presets and split ratios still apply to Hyprland workspaces; window limits and overflow wait until Tiling active is on.": "Tiling disattivato (Tutti gli spazi): i preset di layout e le divisioni continuano ad applicarsi agli spazi Hyprland; limiti e overflow attendono l'attivazione di «Tiling attivo»."
+    "Tiling is off (All Workspaces): layout presets and split ratios still apply to Hyprland workspaces; window limits and overflow wait until Tiling active is on.": "Tiling disattivato (Tutti gli spazi): i preset di layout e le divisioni continuano ad applicarsi agli spazi Hyprland; limiti e overflow attendono l'attivazione di «Tiling attivo».",
+    "image has too much metadata": "l’immagine ha troppi metadati",
+    "animated PNG is not supported": "i PNG animati non sono supportati",
+    "JPEG has too many scans": "il JPEG ha troppe scansioni"
   },
   "pt": {
     "A key that applies this theme from anywhere": "Uma tecla que aplica este tema de qualquer lugar",
@@ -8758,7 +8773,10 @@ const translationCatalogs = <String, Map<String, String>>{
     "For {0} on workspaces without a layout of their own. Click again to reset to {1}.": "Para {0} em áreas sem layout próprio. Clique novamente para redefinir para {1}.",
     "Tab to the preview: + and − change the limit, ↑/↓ the layout, [ and ] the split, Home resets split, ←/→ choose a window.": "Tab para a pré-visualização: + e − mudam o limite, ↑/↓ o layout, [ e ] a divisão, Home redefine a divisão, ←/→ escolhem uma janela.",
     "Maprisma Theme daemon arranges windows on Hyprland: window limits, layout presets, split ratios, and overflow apply at once. Native leaves Hyprland's own tiling as it is.": "O serviço Maprisma Theme organiza as janelas no Hyprland: limites, predefinições de layout, proporções e excedente aplicam-se imediatamente. Nativo mantém o tiling próprio do Hyprland.",
-    "Tiling is off (All Workspaces): layout presets and split ratios still apply to Hyprland workspaces; window limits and overflow wait until Tiling active is on.": "Tiling desativado (Todas as áreas): predefinições de layout e proporções continuam valendo para áreas do Hyprland; limites e excedente aguardam até «Tiling ativo» ser ligado."
+    "Tiling is off (All Workspaces): layout presets and split ratios still apply to Hyprland workspaces; window limits and overflow wait until Tiling active is on.": "Tiling desativado (Todas as áreas): predefinições de layout e proporções continuam valendo para áreas do Hyprland; limites e excedente aguardam até «Tiling ativo» ser ligado.",
+    "image has too much metadata": "a imagem tem metadados demais",
+    "animated PNG is not supported": "PNG animado não é suportado",
+    "JPEG has too many scans": "o JPEG tem varreduras demais"
   },
   "nl": {
     "A key that applies this theme from anywhere": "Een toets die dit thema overal toepast",
@@ -10218,7 +10236,10 @@ const translationCatalogs = <String, Map<String, String>>{
     "For {0} on workspaces without a layout of their own. Click again to reset to {1}.": "Voor {0} op werkruimtes zonder eigen indeling. Klik opnieuw om terug te zetten naar {1}.",
     "Tab to the preview: + and − change the limit, ↑/↓ the layout, [ and ] the split, Home resets split, ←/→ choose a window.": "Tab naar het voorbeeld: + en − wijzigen de limiet, ↑/↓ de indeling, [ en ] de verdeling, Home herstelt de verdeling, ←/→ kiezen een venster.",
     "Maprisma Theme daemon arranges windows on Hyprland: window limits, layout presets, split ratios, and overflow apply at once. Native leaves Hyprland's own tiling as it is.": "De Maprisma Theme-daemon schikt vensters op Hyprland: vensterlimieten, indelingen, verdelingen en overloop werken direct. Natief laat Hyprlands eigen tiling ongemoeid.",
-    "Tiling is off (All Workspaces): layout presets and split ratios still apply to Hyprland workspaces; window limits and overflow wait until Tiling active is on.": "Tiling is uit (Alle werkruimtes): indelingen en verdelingen gelden nog wel voor Hyprland-werkruimtes; vensterlimieten en overloop wachten tot ‘Tiling actief’ aan staat."
+    "Tiling is off (All Workspaces): layout presets and split ratios still apply to Hyprland workspaces; window limits and overflow wait until Tiling active is on.": "Tiling is uit (Alle werkruimtes): indelingen en verdelingen gelden nog wel voor Hyprland-werkruimtes; vensterlimieten en overloop wachten tot ‘Tiling actief’ aan staat.",
+    "image has too much metadata": "afbeelding heeft te veel metadata",
+    "animated PNG is not supported": "geanimeerde PNG wordt niet ondersteund",
+    "JPEG has too many scans": "JPEG heeft te veel scans"
   },
   "pl": {
     "A key that applies this theme from anywhere": "Klawisz, który stosuje ten motyw z dowolnego miejsca",
@@ -11678,6 +11699,9 @@ const translationCatalogs = <String, Map<String, String>>{
     "For {0} on workspaces without a layout of their own. Click again to reset to {1}.": "Dla {0} na obszarach bez własnego układu. Kliknij ponownie, aby przywrócić {1}.",
     "Tab to the preview: + and − change the limit, ↑/↓ the layout, [ and ] the split, Home resets split, ←/→ choose a window.": "Tab do podglądu: + i − zmieniają limit, ↑/↓ układ, [ i ] podział, Home resetuje podział, ←/→ wybierają okno.",
     "Maprisma Theme daemon arranges windows on Hyprland: window limits, layout presets, split ratios, and overflow apply at once. Native leaves Hyprland's own tiling as it is.": "Usługa Maprisma Theme rozmieszcza okna w Hyprland: limity okien, układy, proporcje podziału i przepełnienie działają od razu. Natywny pozostawia własne kafelkowanie Hyprland.",
-    "Tiling is off (All Workspaces): layout presets and split ratios still apply to Hyprland workspaces; window limits and overflow wait until Tiling active is on.": "Kafelkowanie jest wyłączone (Wszystkie obszary): układy i proporcje podziału nadal działają na obszarach Hyprland; limity okien i przepełnienie czekają na włączenie opcji „Kafelkowanie włączone”."
+    "Tiling is off (All Workspaces): layout presets and split ratios still apply to Hyprland workspaces; window limits and overflow wait until Tiling active is on.": "Kafelkowanie jest wyłączone (Wszystkie obszary): układy i proporcje podziału nadal działają na obszarach Hyprland; limity okien i przepełnienie czekają na włączenie opcji „Kafelkowanie włączone”.",
+    "image has too much metadata": "obraz ma za dużo metadanych",
+    "animated PNG is not supported": "animowane PNG nie są obsługiwane",
+    "JPEG has too many scans": "JPEG ma za dużo skanów"
   }
 };

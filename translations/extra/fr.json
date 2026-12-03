@@ -763,5 +763,8 @@
   "For {0} on workspaces without a layout of their own. Click again to reset to {1}.": "Pour {0} sur les espaces sans disposition propre. Cliquez à nouveau pour réinitialiser sur {1}.",
   "Tab to the preview: + and − change the limit, ↑/↓ the layout, [ and ] the split, Home resets split, ←/→ choose a window.": "Tab vers l'aperçu : + et − changent la limite, ↑/↓ la disposition, [ et ] le partage, Début le réinitialise, ←/→ choisissent une fenêtre.",
   "Maprisma Theme daemon arranges windows on Hyprland: window limits, layout presets, split ratios, and overflow apply at once. Native leaves Hyprland's own tiling as it is.": "Le service Maprisma Theme organise les fenêtres sous Hyprland : limites, préréglages, ratios de partage et débordement s'appliquent immédiatement. Natif conserve le tiling propre de Hyprland.",
-  "Tiling is off (All Workspaces): layout presets and split ratios still apply to Hyprland workspaces; window limits and overflow wait until Tiling active is on.": "Tiling désactivé (Tous les espaces) : les préréglages et ratios de partage s'appliquent toujours aux espaces Hyprland ; les limites et le débordement attendent l'activation de « Tiling actif »."
+  "Tiling is off (All Workspaces): layout presets and split ratios still apply to Hyprland workspaces; window limits and overflow wait until Tiling active is on.": "Tiling désactivé (Tous les espaces) : les préréglages et ratios de partage s'appliquent toujours aux espaces Hyprland ; les limites et le débordement attendent l'activation de « Tiling actif ».",
+  "image has too much metadata": "l’image a trop de métadonnées",
+  "animated PNG is not supported": "les PNG animés ne sont pas pris en charge",
+  "JPEG has too many scans": "le JPEG a trop de passes (scans)"
 }

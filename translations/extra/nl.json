@@ -763,5 +763,8 @@
   "For {0} on workspaces without a layout of their own. Click again to reset to {1}.": "Voor {0} op werkruimtes zonder eigen indeling. Klik opnieuw om terug te zetten naar {1}.",
   "Tab to the preview: + and − change the limit, ↑/↓ the layout, [ and ] the split, Home resets split, ←/→ choose a window.": "Tab naar het voorbeeld: + en − wijzigen de limiet, ↑/↓ de indeling, [ en ] de verdeling, Home herstelt de verdeling, ←/→ kiezen een venster.",
   "Maprisma Theme daemon arranges windows on Hyprland: window limits, layout presets, split ratios, and overflow apply at once. Native leaves Hyprland's own tiling as it is.": "De Maprisma Theme-daemon schikt vensters op Hyprland: vensterlimieten, indelingen, verdelingen en overloop werken direct. Natief laat Hyprlands eigen tiling ongemoeid.",
-  "Tiling is off (All Workspaces): layout presets and split ratios still apply to Hyprland workspaces; window limits and overflow wait until Tiling active is on.": "Tiling is uit (Alle werkruimtes): indelingen en verdelingen gelden nog wel voor Hyprland-werkruimtes; vensterlimieten en overloop wachten tot ‘Tiling actief’ aan staat."
+  "Tiling is off (All Workspaces): layout presets and split ratios still apply to Hyprland workspaces; window limits and overflow wait until Tiling active is on.": "Tiling is uit (Alle werkruimtes): indelingen en verdelingen gelden nog wel voor Hyprland-werkruimtes; vensterlimieten en overloop wachten tot ‘Tiling actief’ aan staat.",
+  "image has too much metadata": "afbeelding heeft te veel metadata",
+  "animated PNG is not supported": "geanimeerde PNG wordt niet ondersteund",
+  "JPEG has too many scans": "JPEG heeft te veel scans"
 }

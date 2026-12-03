@@ -170,9 +170,7 @@ Map<String, Handler> themeRoutes(Ctx ctx) => {
         final theme = ctx.theme(slug);
         final w = listBackgrounds(ctx.paths, theme).where((x) => x.path == wp && !x.hidden).firstOrNull;
         if (w == null) throw RouteError('not_found', trf("not a visible wallpaper of {0}", [theme.name]));
-        final problem = imageSizeProblem(wp);
-        if (problem != null) throw RouteError('bad_image', problem);
-        wpName = w.name;
+        wpName = w.name; // applyTheme refuses it before anything changes when it fails wallpaperProblem
       }
       // The wallpaper goes to applyTheme directly; it is remembered for the theme only once it really
       // is on the desktop (nothing remembered in advance, so nothing to put back after a failure).

@@ -8,6 +8,7 @@ import 'colors.dart';
 import 'desktop.dart';
 import 'gtk_colors.dart';
 import 'hyprland_wm.dart';
+import 'images.dart';
 import 'paths.dart';
 import 'posix.dart';
 import 'shell_scheme.dart';
@@ -341,6 +342,8 @@ final class HyprlandDesktop extends DesktopBase {
     } on FileSystemException {
       return false;
     }
+    // Every way a background reaches the shell is checked here, on the file the shell will load.
+    if (wallpaperProblem(real) != null) return false;
     return _writeShellWallpaper(real);
   }
 

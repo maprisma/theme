@@ -142,7 +142,7 @@ final class CosmicDesktop extends DesktopBase {
   Future<bool> setWallpaper(String path) async {
     if (!path.startsWith('/') || !File(path).existsSync()) return false;
     // Every way a background reaches COSMIC (apply, presets, automation) is checked here.
-    if (imageSizeProblem(path) != null) return false;
+    if (wallpaperProblem(path) != null) return false;
     final old = readSmall('$_bgDir/all', limit: 64 * 1024);
     String text;
     final source = 'source: Path(${ronString(path)}),';

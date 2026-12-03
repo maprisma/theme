@@ -612,7 +612,7 @@ print('maprisma-done ' + n);
   Future<bool> setWallpaper(String path) async {
     if (!path.startsWith('/') || !File(path).existsSync()) return false;
     // Every way a background reaches the desktop is checked here.
-    if (imageSizeProblem(path) != null) return false;
+    if (wallpaperProblem(path) != null) return false;
     return _setDesktops(Uri.file(path).toString(), null);
   }
 
