@@ -26,7 +26,7 @@ const pngKeepChunks = {'IHDR', 'PLTE', 'IDAT', 'IEND', 'tRNS', 'gAMA', 'cHRM', '
 const pngSignature = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
 const heifMaxMetaBytes = 4 * 1024 * 1024;
 
-String get unsupportedImage => tr("not a supported image (JPG, PNG, WebP, GIF, BMP)");
+String get unsupportedImage => tr("not a supported image (JPG, PNG, WebP)");
 
 /// A seekable byte source: bytes in memory.
 abstract class _Source {
@@ -109,9 +109,6 @@ const _mimeExts = {
   'image/jpeg': '.jpg',
   'image/jpg': '.jpg',
   'image/webp': '.webp',
-  'image/gif': '.gif',
-  'image/bmp': '.bmp',
-  'image/x-bmp': '.bmp',
 };
 
 /// The file extension for a clipboard image type, or null (SVG and the like

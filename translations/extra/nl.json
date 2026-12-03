@@ -190,7 +190,6 @@
   "Saved in ~/.config/maprisma-theme/backgrounds/{0}/": "Opgeslagen in ~/.config/maprisma-theme/backgrounds/{0}/",
   "{0} added: {1}{2}{3}": "{0} toegevoegd: {1}{2}{3}",
   "Some files were skipped: {0}{1}": "Sommige bestanden zijn overgeslagen: {0}{1}",
-  "Nothing added: drop local image files (JPG, PNG, WebP, GIF, BMP, HEIC).": "Niets toegevoegd: sleep lokale afbeeldingen hierheen (JPG, PNG, WebP, GIF, BMP, HEIC).",
   "At most {0} files at once; the first {1} are added.": "Maximaal {0} bestanden tegelijk; de eerste {1} worden toegevoegd.",
   "Add": "Toevoegen",
   "Nothing added: the image could not be read (or is over 50 MiB).": "Niets toegevoegd: kon de afbeelding niet lezen (of groter dan 50 MiB).",
@@ -768,5 +767,7 @@
   "animated PNG is not supported": "geanimeerde PNG wordt niet ondersteund",
   "JPEG has too many scans": "JPEG heeft te veel scans",
   "wallpapers must be JPEG, PNG or still WebP": "achtergronden moeten JPEG, PNG of stilstaande WebP zijn",
-  "animated WebP is not supported": "geanimeerde WebP wordt niet ondersteund"
+  "animated WebP is not supported": "geanimeerde WebP wordt niet ondersteund",
+  "Nothing added: drop local image files (JPG, PNG, WebP, HEIC).": "Niets toegevoegd: sleep lokale afbeeldingen hierheen (JPG, PNG, WebP, HEIC).",
+  "not a supported image (JPG, PNG, WebP)": "geen ondersteunde afbeelding (JPG, PNG, WebP)"
 }

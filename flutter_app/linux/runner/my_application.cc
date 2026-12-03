@@ -69,18 +69,19 @@ static const GtkTargetEntry kDropTargets[] = {
     {const_cast<gchar*>("image/png"), 0, 1},
     {const_cast<gchar*>("image/jpeg"), 0, 1},
     {const_cast<gchar*>("image/webp"), 0, 1},
-    {const_cast<gchar*>("image/gif"), 0, 1},
-    {const_cast<gchar*>("image/bmp"), 0, 1},
-    {const_cast<gchar*>("image/heic"), 0, 1},
 };
 
-// The image type a drag offers (a picture from a browser), else the uri list.
+// The picture bytes a drag offers (a JPEG, PNG or WebP from a browser), else the uri list
+// (files: HEIC photos are converted on add, other types refused with the reason).
 static GdkAtom pick_target(GdkDragContext* context) {
   GdkAtom uri = GDK_NONE;
   for (GList* l = gdk_drag_context_list_targets(context); l != nullptr; l = l->next) {
     GdkAtom atom = GDK_POINTER_TO_ATOM(l->data);
     g_autofree gchar* name = gdk_atom_name(atom);
-    if (g_str_has_prefix(name, "image/")) return atom;
+    if (g_strcmp0(name, "image/png") == 0 || g_strcmp0(name, "image/jpeg") == 0 ||
+        g_strcmp0(name, "image/webp") == 0) {
+      return atom;
+    }
     if (g_strcmp0(name, "text/uri-list") == 0) uri = atom;
   }
   return uri;

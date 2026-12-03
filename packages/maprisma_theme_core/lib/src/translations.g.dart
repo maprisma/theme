@@ -886,7 +886,6 @@ const translationCatalogs = <String, Map<String, String>>{
     "Saved in ~/.config/maprisma-theme/backgrounds/{0}/": "Saved in ~/.config/maprisma-theme/backgrounds/{0}/",
     "{0} added: {1}{2}{3}": "{0} added: {1}{2}{3}",
     "Some files were skipped: {0}{1}": "Some files were skipped: {0}{1}",
-    "Nothing added: drop local image files (JPG, PNG, WebP, GIF, BMP, HEIC).": "Nothing added: drop local image files (JPG, PNG, WebP, GIF, BMP, HEIC).",
     "At most {0} files at once; the first {1} are added.": "At most {0} files at once; the first {1} are added.",
     "Add": "Add",
     "Nothing added: the image could not be read (or is over 50 MiB).": "Nothing added: the image could not be read (or is over 50 MiB).",
@@ -1463,7 +1462,9 @@ const translationCatalogs = <String, Map<String, String>>{
     "animated PNG is not supported": "animated PNG is not supported",
     "JPEG has too many scans": "JPEG has too many scans",
     "wallpapers must be JPEG, PNG or still WebP": "wallpapers must be JPEG, PNG or still WebP",
-    "animated WebP is not supported": "animated WebP is not supported"
+    "animated WebP is not supported": "animated WebP is not supported",
+    "Nothing added: drop local image files (JPG, PNG, WebP, HEIC).": "Nothing added: drop local image files (JPG, PNG, WebP, HEIC).",
+    "not a supported image (JPG, PNG, WebP)": "not a supported image (JPG, PNG, WebP)"
   },
   "de": {
     "A key that applies this theme from anywhere": "Eine Taste, die dieses Theme von überall anwendet",
@@ -2351,7 +2352,6 @@ const translationCatalogs = <String, Map<String, String>>{
     "Saved in ~/.config/maprisma-theme/backgrounds/{0}/": "Gespeichert in ~/.config/maprisma-theme/backgrounds/{0}/",
     "{0} added: {1}{2}{3}": "{0} hinzugefügt: {1}{2}{3}",
     "Some files were skipped: {0}{1}": "Einige Dateien wurden übersprungen: {0}{1}",
-    "Nothing added: drop local image files (JPG, PNG, WebP, GIF, BMP, HEIC).": "Nichts hinzugefügt: Lokale Bilddateien ablegen (JPG, PNG, WebP, GIF, BMP, HEIC).",
     "At most {0} files at once; the first {1} are added.": "Höchstens {0} Dateien auf einmal; die ersten {1} werden hinzugefügt.",
     "Add": "Hinzufügen",
     "Nothing added: the image could not be read (or is over 50 MiB).": "Nichts hinzugefügt: Das Bild konnte nicht gelesen werden (oder ist über 50 MiB groß).",
@@ -2928,7 +2928,9 @@ const translationCatalogs = <String, Map<String, String>>{
     "animated PNG is not supported": "animierte PNGs werden nicht unterstützt",
     "JPEG has too many scans": "JPEG hat zu viele Scans",
     "wallpapers must be JPEG, PNG or still WebP": "Hintergrundbilder müssen JPEG, PNG oder unbewegtes WebP sein",
-    "animated WebP is not supported": "animierte WebP-Bilder werden nicht unterstützt"
+    "animated WebP is not supported": "animierte WebP-Bilder werden nicht unterstützt",
+    "Nothing added: drop local image files (JPG, PNG, WebP, HEIC).": "Nichts hinzugefügt: Lokale Bilddateien ablegen (JPG, PNG, WebP, HEIC).",
+    "not a supported image (JPG, PNG, WebP)": "kein unterstütztes Bild (JPG, PNG, WebP)"
   },
   "fr": {
     "A key that applies this theme from anywhere": "Une touche qui applique ce thème de partout",
@@ -3816,7 +3818,6 @@ const translationCatalogs = <String, Map<String, String>>{
     "Saved in ~/.config/maprisma-theme/backgrounds/{0}/": "Enregistré dans ~/.config/maprisma-theme/backgrounds/{0}/",
     "{0} added: {1}{2}{3}": "{0} ajouté(s) : {1}{2}{3}",
     "Some files were skipped: {0}{1}": "Certains fichiers ont été ignorés : {0}{1}",
-    "Nothing added: drop local image files (JPG, PNG, WebP, GIF, BMP, HEIC).": "Rien ajouté : déposez des images locales (JPG, PNG, WebP, GIF, BMP, HEIC).",
     "At most {0} files at once; the first {1} are added.": "Au plus {0} fichiers à la fois ; les {1} premiers sont ajoutés.",
     "Add": "Ajouter",
     "Nothing added: the image could not be read (or is over 50 MiB).": "Rien ajouté : image illisible (ou dépassant 50 Mio).",
@@ -4393,7 +4394,9 @@ const translationCatalogs = <String, Map<String, String>>{
     "animated PNG is not supported": "les PNG animés ne sont pas pris en charge",
     "JPEG has too many scans": "le JPEG a trop de passes (scans)",
     "wallpapers must be JPEG, PNG or still WebP": "les fonds d’écran doivent être en JPEG, PNG ou WebP fixe",
-    "animated WebP is not supported": "les WebP animés ne sont pas pris en charge"
+    "animated WebP is not supported": "les WebP animés ne sont pas pris en charge",
+    "Nothing added: drop local image files (JPG, PNG, WebP, HEIC).": "Rien ajouté : déposez des images locales (JPG, PNG, WebP, HEIC).",
+    "not a supported image (JPG, PNG, WebP)": "image non prise en charge (JPG, PNG, WebP)"
   },
   "es": {
     "A key that applies this theme from anywhere": "Una tecla que aplica este tema desde cualquier lugar",
@@ -5281,7 +5284,6 @@ const translationCatalogs = <String, Map<String, String>>{
     "Saved in ~/.config/maprisma-theme/backgrounds/{0}/": "Guardado en ~/.config/maprisma-theme/backgrounds/{0}/",
     "{0} added: {1}{2}{3}": "{0} añadido(s): {1}{2}{3}",
     "Some files were skipped: {0}{1}": "Se omitieron algunos archivos: {0}{1}",
-    "Nothing added: drop local image files (JPG, PNG, WebP, GIF, BMP, HEIC).": "Nada añadido: suelta imágenes locales (JPG, PNG, WebP, GIF, BMP, HEIC).",
     "At most {0} files at once; the first {1} are added.": "Máximo {0} archivos a la vez; se añaden los primeros {1}.",
     "Add": "Añadir",
     "Nothing added: the image could not be read (or is over 50 MiB).": "Nada añadido: no se pudo leer la imagen (o supera 50 MiB).",
@@ -5858,7 +5860,9 @@ const translationCatalogs = <String, Map<String, String>>{
     "animated PNG is not supported": "los PNG animados no son compatibles",
     "JPEG has too many scans": "el JPEG tiene demasiados escaneos",
     "wallpapers must be JPEG, PNG or still WebP": "los fondos de pantalla deben ser JPEG, PNG o WebP fijo",
-    "animated WebP is not supported": "los WebP animados no son compatibles"
+    "animated WebP is not supported": "los WebP animados no son compatibles",
+    "Nothing added: drop local image files (JPG, PNG, WebP, HEIC).": "Nada añadido: suelta imágenes locales (JPG, PNG, WebP, HEIC).",
+    "not a supported image (JPG, PNG, WebP)": "no es una imagen compatible (JPG, PNG, WebP)"
   },
   "it": {
     "A key that applies this theme from anywhere": "Un tasto che applica questo tema ovunque",
@@ -6746,7 +6750,6 @@ const translationCatalogs = <String, Map<String, String>>{
     "Saved in ~/.config/maprisma-theme/backgrounds/{0}/": "Salvato in ~/.config/maprisma-theme/backgrounds/{0}/",
     "{0} added: {1}{2}{3}": "{0} aggiunto/i: {1}{2}{3}",
     "Some files were skipped: {0}{1}": "Alcuni file sono stati ignorati: {0}{1}",
-    "Nothing added: drop local image files (JPG, PNG, WebP, GIF, BMP, HEIC).": "Niente aggiunto: trascina immagini locali (JPG, PNG, WebP, GIF, BMP, HEIC).",
     "At most {0} files at once; the first {1} are added.": "Al massimo {0} file alla volta; vengono aggiunti i primi {1}.",
     "Add": "Aggiungi",
     "Nothing added: the image could not be read (or is over 50 MiB).": "Niente aggiunto: immagine illeggibile (o superiore a 50 MiB).",
@@ -7323,7 +7326,9 @@ const translationCatalogs = <String, Map<String, String>>{
     "animated PNG is not supported": "i PNG animati non sono supportati",
     "JPEG has too many scans": "il JPEG ha troppe scansioni",
     "wallpapers must be JPEG, PNG or still WebP": "gli sfondi devono essere JPEG, PNG o WebP statico",
-    "animated WebP is not supported": "i WebP animati non sono supportati"
+    "animated WebP is not supported": "i WebP animati non sono supportati",
+    "Nothing added: drop local image files (JPG, PNG, WebP, HEIC).": "Niente aggiunto: trascina immagini locali (JPG, PNG, WebP, HEIC).",
+    "not a supported image (JPG, PNG, WebP)": "immagine non supportata (JPG, PNG, WebP)"
   },
   "pt": {
     "A key that applies this theme from anywhere": "Uma tecla que aplica este tema de qualquer lugar",
@@ -8211,7 +8216,6 @@ const translationCatalogs = <String, Map<String, String>>{
     "Saved in ~/.config/maprisma-theme/backgrounds/{0}/": "Salvo em ~/.config/maprisma-theme/backgrounds/{0}/",
     "{0} added: {1}{2}{3}": "{0} adicionado(s): {1}{2}{3}",
     "Some files were skipped: {0}{1}": "Alguns arquivos foram ignorados: {0}{1}",
-    "Nothing added: drop local image files (JPG, PNG, WebP, GIF, BMP, HEIC).": "Nada adicionado: largue imagens locais (JPG, PNG, WebP, GIF, BMP, HEIC).",
     "At most {0} files at once; the first {1} are added.": "Máximo de {0} arquivos de cada vez; os primeiros {1} são adicionados.",
     "Add": "Adicionar",
     "Nothing added: the image could not be read (or is over 50 MiB).": "Nada adicionado: não foi possível ler a imagem (ou excede 50 MiB).",
@@ -8788,7 +8792,9 @@ const translationCatalogs = <String, Map<String, String>>{
     "animated PNG is not supported": "PNG animado não é suportado",
     "JPEG has too many scans": "o JPEG tem varreduras demais",
     "wallpapers must be JPEG, PNG or still WebP": "os papéis de parede devem ser JPEG, PNG ou WebP estático",
-    "animated WebP is not supported": "WebP animado não é suportado"
+    "animated WebP is not supported": "WebP animado não é suportado",
+    "Nothing added: drop local image files (JPG, PNG, WebP, HEIC).": "Nada adicionado: largue imagens locais (JPG, PNG, WebP, HEIC).",
+    "not a supported image (JPG, PNG, WebP)": "não é uma imagem suportada (JPG, PNG, WebP)"
   },
   "nl": {
     "A key that applies this theme from anywhere": "Een toets die dit thema overal toepast",
@@ -9676,7 +9682,6 @@ const translationCatalogs = <String, Map<String, String>>{
     "Saved in ~/.config/maprisma-theme/backgrounds/{0}/": "Opgeslagen in ~/.config/maprisma-theme/backgrounds/{0}/",
     "{0} added: {1}{2}{3}": "{0} toegevoegd: {1}{2}{3}",
     "Some files were skipped: {0}{1}": "Sommige bestanden zijn overgeslagen: {0}{1}",
-    "Nothing added: drop local image files (JPG, PNG, WebP, GIF, BMP, HEIC).": "Niets toegevoegd: sleep lokale afbeeldingen hierheen (JPG, PNG, WebP, GIF, BMP, HEIC).",
     "At most {0} files at once; the first {1} are added.": "Maximaal {0} bestanden tegelijk; de eerste {1} worden toegevoegd.",
     "Add": "Toevoegen",
     "Nothing added: the image could not be read (or is over 50 MiB).": "Niets toegevoegd: kon de afbeelding niet lezen (of groter dan 50 MiB).",
@@ -10253,7 +10258,9 @@ const translationCatalogs = <String, Map<String, String>>{
     "animated PNG is not supported": "geanimeerde PNG wordt niet ondersteund",
     "JPEG has too many scans": "JPEG heeft te veel scans",
     "wallpapers must be JPEG, PNG or still WebP": "achtergronden moeten JPEG, PNG of stilstaande WebP zijn",
-    "animated WebP is not supported": "geanimeerde WebP wordt niet ondersteund"
+    "animated WebP is not supported": "geanimeerde WebP wordt niet ondersteund",
+    "Nothing added: drop local image files (JPG, PNG, WebP, HEIC).": "Niets toegevoegd: sleep lokale afbeeldingen hierheen (JPG, PNG, WebP, HEIC).",
+    "not a supported image (JPG, PNG, WebP)": "geen ondersteunde afbeelding (JPG, PNG, WebP)"
   },
   "pl": {
     "A key that applies this theme from anywhere": "Klawisz, który stosuje ten motyw z dowolnego miejsca",
@@ -11141,7 +11148,6 @@ const translationCatalogs = <String, Map<String, String>>{
     "Saved in ~/.config/maprisma-theme/backgrounds/{0}/": "Zapisano w ~/.config/maprisma-theme/backgrounds/{0}/",
     "{0} added: {1}{2}{3}": "Dodano {0}: {1}{2}{3}",
     "Some files were skipped: {0}{1}": "Pominięto niektóre pliki: {0}{1}",
-    "Nothing added: drop local image files (JPG, PNG, WebP, GIF, BMP, HEIC).": "Nic nie dodano: upuść lokalne obrazy (JPG, PNG, WebP, GIF, BMP, HEIC).",
     "At most {0} files at once; the first {1} are added.": "Najwyżej {0} plików naraz; dodano pierwsze {1}.",
     "Add": "Dodaj",
     "Nothing added: the image could not be read (or is over 50 MiB).": "Nic nie dodano: nie można odczytać obrazu (lub przekracza 50 MiB).",
@@ -11718,6 +11724,8 @@ const translationCatalogs = <String, Map<String, String>>{
     "animated PNG is not supported": "animowane PNG nie są obsługiwane",
     "JPEG has too many scans": "JPEG ma za dużo skanów",
     "wallpapers must be JPEG, PNG or still WebP": "tapety muszą być w formacie JPEG, PNG lub nieruchomym WebP",
-    "animated WebP is not supported": "animowane WebP nie są obsługiwane"
+    "animated WebP is not supported": "animowane WebP nie są obsługiwane",
+    "Nothing added: drop local image files (JPG, PNG, WebP, HEIC).": "Nic nie dodano: upuść lokalne obrazy (JPG, PNG, WebP, HEIC).",
+    "not a supported image (JPG, PNG, WebP)": "nieobsługiwany obraz (JPG, PNG, WebP)"
   }
 };

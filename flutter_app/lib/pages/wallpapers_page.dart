@@ -168,7 +168,7 @@ class _WallpapersPageState extends State<WallpapersPage> {
 
   Future<void> addFiles(List<String> paths) async {
     if (paths.isEmpty) {
-      app.notify(tr("Nothing added: drop local image files (JPG, PNG, WebP, GIF, BMP, HEIC)."));
+      app.notify(tr("Nothing added: drop local image files (JPG, PNG, WebP, HEIC)."));
       return;
     }
     if (paths.length > maxDrops) app.notify(trf("At most {0} files at once; the first {1} are added.", [maxDrops, maxDrops]));
@@ -182,8 +182,8 @@ class _WallpapersPageState extends State<WallpapersPage> {
   Future<void> choose() async {
     final group = XTypeGroup(
       label: tr("Images"),
-      extensions: ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'heic', 'heif'],
-      mimeTypes: ['image/jpeg', 'image/png', 'image/gif', 'image/bmp', 'image/webp', 'image/heic', 'image/heif'],
+      extensions: ['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif'],
+      mimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'],
     );
     final home = Platform.environment['HOME'] ?? '/';
     final pictures = Directory('$home/Pictures').existsSync() ? '$home/Pictures' : home;
