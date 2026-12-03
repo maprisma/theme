@@ -769,5 +769,6 @@
   "wallpapers must be JPEG, PNG or still WebP": "tapety muszą być w formacie JPEG, PNG lub nieruchomym WebP",
   "animated WebP is not supported": "animowane WebP nie są obsługiwane",
   "Nothing added: drop local image files (JPG, PNG, WebP, HEIC).": "Nic nie dodano: upuść lokalne obrazy (JPG, PNG, WebP, HEIC).",
-  "not a supported image (JPG, PNG, WebP)": "nieobsługiwany obraz (JPG, PNG, WebP)"
+  "not a supported image (JPG, PNG, WebP)": "nieobsługiwany obraz (JPG, PNG, WebP)",
+  "{0} is not available": "{0} jest niedostępny"
 }

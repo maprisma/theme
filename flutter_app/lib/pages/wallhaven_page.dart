@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import '../app.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'package:maprisma_theme_core/maprisma_theme_core.dart' show resolveSharedHelper;
 import 'wallpapers_page.dart' show failText, previewSeconds;
 
 const _source = 'wallhaven.cc';
@@ -153,8 +154,9 @@ class _WallhavenPageState extends State<WallhavenPage> {
     if (!mounted || r['enabled'] != true) return;
     final chosen = r['chosen'];
     final ready = [for (final h in (r['helpers'] as List?) ?? const []) if (h is Map && h['signed_in'] == true) h];
-    // The chosen helper, else the first ready one (as the plugin).
-    final h = ready.where((h) => h['id'] == chosen).firstOrNull ?? ready.firstOrNull;
+    // The helper the core resolved: the chosen one only while it is ready (never another one),
+    // automatic the first ready local model server, else the first ready one.
+    final h = ready.where((h) => h['id'] == chosen).firstOrNull;
     if (h == null) return;
     setState(() {
       aiReady = ready;
@@ -166,14 +168,15 @@ class _WallhavenPageState extends State<WallhavenPage> {
     if (focus && widget.askAi) WidgetsBinding.instance.addPostFrameCallback((_) => aiFocus.requestFocus());
   }
 
-  /// Automatic: chosen so, or the chosen helper is not ready.
-  bool get aiAuto => aiChoice == 'auto' || !aiReady.any((h) => h['id'] == aiChoice);
+  /// Automatic: chosen so (a chosen helper that is not ready is never replaced by another one).
+  bool get aiAuto => aiChoice == 'auto';
 
   /// Another helper (or 'auto', the first ready one) chosen: it asks from now on (an answer on
   /// its way stays), and every Maprisma app uses it too (the shared choice).
   Future<void> chooseHelper(String id) async {
     if (id == aiChoice) return;
-    final h = id == 'auto' ? aiReady.firstOrNull : aiReady.where((h) => h['id'] == id).firstOrNull;
+    final pick = id == 'auto' ? resolveSharedHelper('auto', [for (final h in aiReady) h['id'] as String]) : id;
+    final h = aiReady.where((h) => h['id'] == pick).firstOrNull;
     if (h == null) return;
     setState(() {
       if (h['id'] != aiHelper?['id']) {

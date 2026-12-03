@@ -52,6 +52,21 @@ Map<String, Handler> askRoutes(Ctx ctx) {
   // The shared choice; Maprisma Theme's own old one while the shared file is not there yet.
   String sharedChoice() => effectiveSharedHelper(ctx.paths.sharedAiSettings, ctx.settings.get('ask_ai_helper'));
 
+  /// "<name> is not available" for a chosen helper that isn't ready.
+  String unavailable(String id, List<Map<String, dynamic>> list) =>
+      trf("{0} is not available", [list.where((h) => h['id'] == id).firstOrNull?['name'] ?? id]);
+
+  /// The helper an Ask runs with: ready, and the one chosen for every Maprisma app when one is
+  /// chosen (a page never swaps in another one, a cloud agent for a local model that is down).
+  Future<void> checkHelper(String helper) async {
+    final list = await states();
+    final choice = sharedChoice();
+    if (isChosenHelper(choice) && helper != choice) throw RouteError('not_ready', unavailable(choice, list));
+    if (!list.any((h) => h['id'] == helper && h['signed_in'] == true)) {
+      throw RouteError('not_ready', tr("that helper is not installed or not signed in"));
+    }
+  }
+
   return {
     'ask.rules': (p) async {
       final r = readAskAiRules(ctx.paths);
@@ -65,13 +80,15 @@ Map<String, Handler> askRoutes(Ctx ctx) {
       final list = [for (final h in await states()) {...h, 'web': canSearchWeb(h['id'] as String)}];
       final ready = [for (final h in list) if (h['signed_in'] == true) h['id'] as String];
       // The helper chosen for every Maprisma app (Maprisma Settings → AI, read again on every
-      // call) when it is ready; else (auto, or one unknown or no longer installed) the first
-      // ready one in the catalog's order.
+      // call) only while it is ready, else none and why (never another one); automatic: the
+      // first ready local model server, else the first ready one in the catalog's order.
       final choice = sharedChoice();
+      final chosen = resolveSharedHelper(choice, ready);
       return {
         'helpers': list,
         'choice': choice,
-        'chosen': resolveSharedHelper(choice, ready),
+        'chosen': chosen,
+        'unavailable': chosen == null && isChosenHelper(choice) ? unavailable(choice, list) : null,
         'enabled': ctx.settings.get('ask_ai') == true,
         'web': ctx.settings.get('ask_ai_web') != false,
         'busy': runner.busy,
@@ -85,9 +102,7 @@ Map<String, Handler> askRoutes(Ctx ctx) {
       final helper = str(p, 'helper');
       final request = (p['request'] is String ? p['request'] as String : '').split(RegExp(r'\s+')).join(' ').trim();
       if (request.isEmpty || request.length > maxRequest) throw RouteError('bad_params', 'request');
-      if (!(await states()).any((h) => h['id'] == helper && h['signed_in'] == true)) {
-        throw RouteError('not_ready', tr("that helper is not installed or not signed in"));
-      }
+      await checkHelper(helper);
       if (runner.busy) throw RouteError('busy', tr("another Ask is running"));
       final themes = themeFacts(ctx);
       final catalog = catalogParam(p['catalog']);
@@ -131,9 +146,7 @@ Map<String, Handler> askRoutes(Ctx ctx) {
       final slug = str(p, 'slug');
       final theme = themeFacts(ctx).where((t) => t.slug == slug).firstOrNull;
       if (theme == null) throw RouteError('bad_params', 'slug');
-      if (!(await states()).any((h) => h['id'] == helper && h['signed_in'] == true)) {
-        throw RouteError('not_ready', tr("that helper is not installed or not signed in"));
-      }
+      await checkHelper(helper);
       if (runner.busy) throw RouteError('busy', tr("another Ask is running"));
       final rejected = [
         for (final r in p['rejected'] is List ? (p['rejected'] as List).take(20) : const [])

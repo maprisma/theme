@@ -769,5 +769,6 @@
   "wallpapers must be JPEG, PNG or still WebP": "wallpapers must be JPEG, PNG or still WebP",
   "animated WebP is not supported": "animated WebP is not supported",
   "Nothing added: drop local image files (JPG, PNG, WebP, HEIC).": "Nothing added: drop local image files (JPG, PNG, WebP, HEIC).",
-  "not a supported image (JPG, PNG, WebP)": "not a supported image (JPG, PNG, WebP)"
+  "not a supported image (JPG, PNG, WebP)": "not a supported image (JPG, PNG, WebP)",
+  "{0} is not available": "{0} is not available"
 }

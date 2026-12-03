@@ -7,7 +7,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:maprisma_theme_core/maprisma_theme_core.dart' show colorLabel, maxNameLength;
+import 'package:maprisma_theme_core/maprisma_theme_core.dart' show colorLabel, maxNameLength, resolveSharedHelper;
 
 import '../app.dart';
 import '../backend.dart' show ServiceError;
@@ -74,6 +74,8 @@ class _AskPageState extends State<AskPage> {
   String? helper;
   /// The helper chosen for every Maprisma app (Maprisma Settings → AI): "auto" or an id.
   String choice = 'auto';
+  /// "Name is not available" when the chosen helper is not ready (no other one is used).
+  String? unavailable;
   bool loaded = false, asking = false, showNote = false;
   int? editing;
   String status = '';
@@ -164,6 +166,7 @@ class _AskPageState extends State<AskPage> {
         final now = r['chosen'] as String?;
         helper = now != null && ids.contains(now) ? now : null;
         choice = r['choice'] is String ? r['choice'] as String : 'auto';
+        unavailable = r['unavailable'] is String ? r['unavailable'] as String : null;
         loaded = true;
       });
     } catch (e) {
@@ -190,16 +193,16 @@ class _AskPageState extends State<AskPage> {
   /// it on, so an answer still on its way never replaces the cards.
   int _askGen = 0;
 
-  /// The menu's value for automatic (the first ready helper in the catalog's order).
+  /// The menu's value for automatic (the first ready local model server, else the first ready helper).
   static const _auto = 'auto';
 
-  /// Whether automatic is in use: chosen so, or the chosen helper is not ready.
-  bool get _isAuto => choice == _auto || !ready.any((h) => h['id'] == choice);
+  /// Whether automatic is chosen (a chosen helper that is not ready stays chosen: not available).
+  bool get _isAuto => choice == _auto;
 
   /// Another helper (or automatic): it is the choice of every Maprisma app from now on.
   void _chooseHelper(String? picked) {
     if (picked == null || picked == choice) return;
-    final id = picked == _auto ? (ready.firstOrNull?['id'] as String?) : picked;
+    final id = picked == _auto ? resolveSharedHelper(_auto, [for (final h in ready) h['id'] as String]) : picked;
     if (id != helper) {
       _askGen++;
       if (asking) app.call('ask.cancel').ignore(); // the old helper's answer is not this one's
@@ -208,6 +211,7 @@ class _AskPageState extends State<AskPage> {
     setState(() {
       helper = id;
       choice = picked;
+      unavailable = null;
     });
     app.run('ask.choose', {'helper': picked}, tr("Could not save the setting")).ignore();
   }
@@ -1274,7 +1278,7 @@ class _AskPageState extends State<AskPage> {
           child: Align(
             alignment: Alignment.centerLeft,
             child: PopupMenuButton<String>(
-              tooltip: current == null ? tr("No helper ready") : _helperName(current),
+              tooltip: current == null ? unavailable ?? tr("No helper ready") : _helperName(current),
               enabled: list.isNotEmpty && !asking,
               onSelected: _chooseHelper,
               position: PopupMenuPosition.under,
@@ -1290,7 +1294,7 @@ class _AskPageState extends State<AskPage> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Flexible(child: Text(current == null ? '—' : _helperName(current), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                    Flexible(child: Text(current == null ? unavailable ?? '—' : _helperName(current), maxLines: 1, overflow: TextOverflow.ellipsis)),
                     const SizedBox(width: 4),
                     Icon(Icons.expand_more, size: 18, color: scheme.onSurfaceVariant),
                   ],

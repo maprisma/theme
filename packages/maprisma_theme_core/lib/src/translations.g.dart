@@ -1464,7 +1464,8 @@ const translationCatalogs = <String, Map<String, String>>{
     "wallpapers must be JPEG, PNG or still WebP": "wallpapers must be JPEG, PNG or still WebP",
     "animated WebP is not supported": "animated WebP is not supported",
     "Nothing added: drop local image files (JPG, PNG, WebP, HEIC).": "Nothing added: drop local image files (JPG, PNG, WebP, HEIC).",
-    "not a supported image (JPG, PNG, WebP)": "not a supported image (JPG, PNG, WebP)"
+    "not a supported image (JPG, PNG, WebP)": "not a supported image (JPG, PNG, WebP)",
+    "{0} is not available": "{0} is not available"
   },
   "de": {
     "A key that applies this theme from anywhere": "Eine Taste, die dieses Theme von überall anwendet",
@@ -2930,7 +2931,8 @@ const translationCatalogs = <String, Map<String, String>>{
     "wallpapers must be JPEG, PNG or still WebP": "Hintergrundbilder müssen JPEG, PNG oder unbewegtes WebP sein",
     "animated WebP is not supported": "animierte WebP-Bilder werden nicht unterstützt",
     "Nothing added: drop local image files (JPG, PNG, WebP, HEIC).": "Nichts hinzugefügt: Lokale Bilddateien ablegen (JPG, PNG, WebP, HEIC).",
-    "not a supported image (JPG, PNG, WebP)": "kein unterstütztes Bild (JPG, PNG, WebP)"
+    "not a supported image (JPG, PNG, WebP)": "kein unterstütztes Bild (JPG, PNG, WebP)",
+    "{0} is not available": "{0} ist nicht verfügbar"
   },
   "fr": {
     "A key that applies this theme from anywhere": "Une touche qui applique ce thème de partout",
@@ -4396,7 +4398,8 @@ const translationCatalogs = <String, Map<String, String>>{
     "wallpapers must be JPEG, PNG or still WebP": "les fonds d’écran doivent être en JPEG, PNG ou WebP fixe",
     "animated WebP is not supported": "les WebP animés ne sont pas pris en charge",
     "Nothing added: drop local image files (JPG, PNG, WebP, HEIC).": "Rien ajouté : déposez des images locales (JPG, PNG, WebP, HEIC).",
-    "not a supported image (JPG, PNG, WebP)": "image non prise en charge (JPG, PNG, WebP)"
+    "not a supported image (JPG, PNG, WebP)": "image non prise en charge (JPG, PNG, WebP)",
+    "{0} is not available": "{0} n’est pas disponible"
   },
   "es": {
     "A key that applies this theme from anywhere": "Una tecla que aplica este tema desde cualquier lugar",
@@ -5862,7 +5865,8 @@ const translationCatalogs = <String, Map<String, String>>{
     "wallpapers must be JPEG, PNG or still WebP": "los fondos de pantalla deben ser JPEG, PNG o WebP fijo",
     "animated WebP is not supported": "los WebP animados no son compatibles",
     "Nothing added: drop local image files (JPG, PNG, WebP, HEIC).": "Nada añadido: suelta imágenes locales (JPG, PNG, WebP, HEIC).",
-    "not a supported image (JPG, PNG, WebP)": "no es una imagen compatible (JPG, PNG, WebP)"
+    "not a supported image (JPG, PNG, WebP)": "no es una imagen compatible (JPG, PNG, WebP)",
+    "{0} is not available": "{0} no está disponible"
   },
   "it": {
     "A key that applies this theme from anywhere": "Un tasto che applica questo tema ovunque",
@@ -7328,7 +7332,8 @@ const translationCatalogs = <String, Map<String, String>>{
     "wallpapers must be JPEG, PNG or still WebP": "gli sfondi devono essere JPEG, PNG o WebP statico",
     "animated WebP is not supported": "i WebP animati non sono supportati",
     "Nothing added: drop local image files (JPG, PNG, WebP, HEIC).": "Niente aggiunto: trascina immagini locali (JPG, PNG, WebP, HEIC).",
-    "not a supported image (JPG, PNG, WebP)": "immagine non supportata (JPG, PNG, WebP)"
+    "not a supported image (JPG, PNG, WebP)": "immagine non supportata (JPG, PNG, WebP)",
+    "{0} is not available": "{0} non è disponibile"
   },
   "pt": {
     "A key that applies this theme from anywhere": "Uma tecla que aplica este tema de qualquer lugar",
@@ -8794,7 +8799,8 @@ const translationCatalogs = <String, Map<String, String>>{
     "wallpapers must be JPEG, PNG or still WebP": "os papéis de parede devem ser JPEG, PNG ou WebP estático",
     "animated WebP is not supported": "WebP animado não é suportado",
     "Nothing added: drop local image files (JPG, PNG, WebP, HEIC).": "Nada adicionado: largue imagens locais (JPG, PNG, WebP, HEIC).",
-    "not a supported image (JPG, PNG, WebP)": "não é uma imagem suportada (JPG, PNG, WebP)"
+    "not a supported image (JPG, PNG, WebP)": "não é uma imagem suportada (JPG, PNG, WebP)",
+    "{0} is not available": "{0} não está disponível"
   },
   "nl": {
     "A key that applies this theme from anywhere": "Een toets die dit thema overal toepast",
@@ -10260,7 +10266,8 @@ const translationCatalogs = <String, Map<String, String>>{
     "wallpapers must be JPEG, PNG or still WebP": "achtergronden moeten JPEG, PNG of stilstaande WebP zijn",
     "animated WebP is not supported": "geanimeerde WebP wordt niet ondersteund",
     "Nothing added: drop local image files (JPG, PNG, WebP, HEIC).": "Niets toegevoegd: sleep lokale afbeeldingen hierheen (JPG, PNG, WebP, HEIC).",
-    "not a supported image (JPG, PNG, WebP)": "geen ondersteunde afbeelding (JPG, PNG, WebP)"
+    "not a supported image (JPG, PNG, WebP)": "geen ondersteunde afbeelding (JPG, PNG, WebP)",
+    "{0} is not available": "{0} is niet beschikbaar"
   },
   "pl": {
     "A key that applies this theme from anywhere": "Klawisz, który stosuje ten motyw z dowolnego miejsca",
@@ -11726,6 +11733,7 @@ const translationCatalogs = <String, Map<String, String>>{
     "wallpapers must be JPEG, PNG or still WebP": "tapety muszą być w formacie JPEG, PNG lub nieruchomym WebP",
     "animated WebP is not supported": "animowane WebP nie są obsługiwane",
     "Nothing added: drop local image files (JPG, PNG, WebP, HEIC).": "Nic nie dodano: upuść lokalne obrazy (JPG, PNG, WebP, HEIC).",
-    "not a supported image (JPG, PNG, WebP)": "nieobsługiwany obraz (JPG, PNG, WebP)"
+    "not a supported image (JPG, PNG, WebP)": "nieobsługiwany obraz (JPG, PNG, WebP)",
+    "{0} is not available": "{0} jest niedostępny"
   }
 };

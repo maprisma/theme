@@ -81,12 +81,17 @@ void main() {
     expect(readSharedHelper(file), 'auto');
   });
 
-  test('resolve: a ready choice, else the first ready one, else none', () {
+  test('resolve: a chosen helper only while ready (never another one); auto prefers a local server', () {
     expect(resolveSharedHelper('auto', ['a', 'b']), 'a');
+    expect(resolveSharedHelper('', ['a', 'b']), 'a');
     expect(resolveSharedHelper('b', ['a', 'b']), 'b');
-    expect(resolveSharedHelper('gone', ['a', 'b']), 'a');
+    expect(resolveSharedHelper('gone', ['a', 'b']), isNull);
+    expect(resolveSharedHelper('ollama:qwen', ['claude', 'codex']), isNull, reason: 'a local model that is down: no cloud agent');
+    expect(resolveSharedHelper('auto', ['claude', 'lmstudio:x', 'ollama:y']), 'lmstudio:x');
     expect(resolveSharedHelper('auto', []), isNull);
     expect(resolveSharedHelper('b', []), isNull);
+    expect(isLocalServerHelperId('llama:m'), isTrue);
+    expect(isLocalServerHelperId('pi'), isFalse);
   });
 
   group('routes', () {
@@ -110,7 +115,7 @@ void main() {
       return [for (final x in (h['helpers'] as List).cast<Map>()) if (x['signed_in'] == true) x['id'] as String];
     }
 
-    test('ask.helpers follows the shared file, falls back to the first ready one', () async {
+    test('ask.helpers follows the shared file; a chosen helper that is not ready is not available', () async {
       final ready = await readyIds();
       expect(ready, containsAll(['cursor-agent', 'copilot']));
       var h = await env.core.call('ask.helpers');
@@ -129,11 +134,22 @@ void main() {
 
       File(shared).writeAsStringSync('{"helper": "grok"}');
       h = await env.core.call('ask.helpers');
-      expect((h['choice'], h['chosen']), ('grok', ready.first), reason: 'not installed: auto');
+      expect((h['choice'], h['chosen']), ('grok', null), reason: 'not installed: no other helper');
+      expect(h['unavailable'], 'Grok is not available');
+      await env.core.call('settings.set', {'key': 'ask_ai', 'value': true});
+      await expectLater(
+        env.core.call('ask.run', {'helper': ready.first, 'request': 'a calm dark theme'}),
+        throwsA(isA<RouteError>().having((e) => e.code, 'code', 'not_ready').having((e) => e.message, 'message', 'Grok is not available')),
+      );
+      env.addTheme('nord');
+      await expectLater(
+        env.core.call('ask.wallpapers', {'helper': ready.first, 'request': 'forest', 'slug': 'nord'}),
+        throwsA(isA<RouteError>().having((e) => e.code, 'code', 'not_ready')),
+      );
 
       File(shared).writeAsStringSync('{"helper": "auto"}');
       h = await env.core.call('ask.helpers');
-      expect((h['choice'], h['chosen']), ('auto', ready.first));
+      expect((h['choice'], h['chosen'], h['unavailable']), ('auto', ready.first, null));
     });
 
     test('ask.choose writes the shared file (keeping its other keys), not the own settings', () async {

@@ -769,5 +769,6 @@
   "wallpapers must be JPEG, PNG or still WebP": "os papéis de parede devem ser JPEG, PNG ou WebP estático",
   "animated WebP is not supported": "WebP animado não é suportado",
   "Nothing added: drop local image files (JPG, PNG, WebP, HEIC).": "Nada adicionado: largue imagens locais (JPG, PNG, WebP, HEIC).",
-  "not a supported image (JPG, PNG, WebP)": "não é uma imagem suportada (JPG, PNG, WebP)"
+  "not a supported image (JPG, PNG, WebP)": "não é uma imagem suportada (JPG, PNG, WebP)",
+  "{0} is not available": "{0} não está disponível"
 }

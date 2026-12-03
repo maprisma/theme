@@ -10,9 +10,27 @@ import 'package:maprisma_core_kit/ai.dart' show sharedHelperAuto, validSharedHel
 import 'paths.dart';
 
 export 'package:maprisma_core_kit/ai.dart'
-    show resolveSharedHelper, sharedAiSettingsFile, sharedHelperAuto, validSharedHelperId, writeSharedHelper;
+    show sharedAiSettingsFile, sharedHelperAuto, validSharedHelperId, writeSharedHelper;
 
 const sharedAiDir = 'maprisma-ai';
+
+/// Whether [id] is a local model server talked to over loopback (llama-server, Ollama, LM Studio:
+/// `llama:` / `ollama:` / `lmstudio:`), as maprisma-kit 0.3.2 has it. An agent is never local.
+bool isLocalServerHelperId(String id) =>
+    id.startsWith('llama:') || id.startsWith('ollama:') || id.startsWith('lmstudio:');
+
+/// The helper to use for [choice] among the [ready] ids (catalog order), the rule of maprisma-kit
+/// 0.3.2 (the pinned kit's own one falls back to another ready helper): a chosen helper only while
+/// it is ready, else null (the app says it is not available), never another one, so a chosen
+/// local model that is down never hands the question to a cloud agent. "auto" (or empty): the
+/// first ready local model server, else the first ready helper; null when none is ready.
+String? resolveSharedHelper(String choice, List<String> ready) {
+  if (choice.isNotEmpty && choice != sharedHelperAuto) return ready.contains(choice) ? choice : null;
+  return ready.where(isLocalServerHelperId).firstOrNull ?? ready.firstOrNull;
+}
+
+/// Whether [choice] names one helper (not automatic).
+bool isChosenHelper(String choice) => choice.isNotEmpty && choice != sharedHelperAuto;
 
 /// The shared choice: "auto" or a helper id; null when the file does not exist (or is no
 /// regular file) — then the app's own old choice may count.

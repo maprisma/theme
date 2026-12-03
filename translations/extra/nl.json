@@ -769,5 +769,6 @@
   "wallpapers must be JPEG, PNG or still WebP": "achtergronden moeten JPEG, PNG of stilstaande WebP zijn",
   "animated WebP is not supported": "geanimeerde WebP wordt niet ondersteund",
   "Nothing added: drop local image files (JPG, PNG, WebP, HEIC).": "Niets toegevoegd: sleep lokale afbeeldingen hierheen (JPG, PNG, WebP, HEIC).",
-  "not a supported image (JPG, PNG, WebP)": "geen ondersteunde afbeelding (JPG, PNG, WebP)"
+  "not a supported image (JPG, PNG, WebP)": "geen ondersteunde afbeelding (JPG, PNG, WebP)",
+  "{0} is not available": "{0} is niet beschikbaar"
 }
