@@ -411,6 +411,12 @@ void _pngChunkMetadata(_Source s, String kind, int start, int length, _Budget bu
   _inflate(s, length - zlibAt, budget);
 }
 
+/// The sized segments a still JPEG has: SOFn, DHT, DAC, SOS, DQT, DRI, APPn, COM. Any other marker
+/// (0xFF00, reserved ones, DNL/DHP/EXP, JPGn) is refused: a decoder skips such bytes as extraneous
+/// and would read markers hidden in what this walk took for one segment's body.
+bool _jpegSegment(int m) =>
+    (m >= 0xc0 && m <= 0xcf && m != 0xc8) || m == 0xda || m == 0xdb || m == 0xdd || (m >= 0xe0 && m <= 0xef) || m == 0xfe;
+
 /// Walks a JPEG's segments to EOI, the scans' image data included (metadata may follow any scan
 /// of a progressive JPEG): APPn and comment segments and anything after EOI count against
 /// [budget]; more than [maxJpegScans] scans are refused.
@@ -434,6 +440,7 @@ void _jpegMetadata(Uint8List d, _Budget budget) {
       pos += 2;
       continue;
     }
+    if (!_jpegSegment(marker)) throw _Refused(_unreadable);
     if (pos + 4 > d.length) throw _Refused(_unreadable);
     if (marker >= 0xc0 && marker <= 0xcf && marker != 0xc4 && marker != 0xc8 && marker != 0xcc) {
       frames++;
@@ -482,6 +489,7 @@ void _webpMetadata(Uint8List d, _Budget budget) {
   budget.take(d.length - limit);
   var pos = 12, steps = 0;
   (int, int)? canvas, frame;
+  var alpha = false;
   while (pos < limit) {
     steps++;
     if (steps > _maxImageWalk || pos + 8 > limit) throw _Refused(_unreadable);
@@ -495,6 +503,9 @@ void _webpMetadata(Uint8List d, _Budget budget) {
       if (size != 10 || canvas != null || pos != 12) throw _Refused(_unreadable);
       if (d[body] & 0x02 != 0) throw _Refused(tr("animated WebP is not supported"));
       canvas = (1 + _le(d, body + 4, 3), 1 + _le(d, body + 7, 3));
+    } else if (kind == 'ALPH') {
+      if (canvas == null || frame != null || alpha) throw _Refused(_unreadable); // once, after VP8X, before the frame
+      alpha = true;
     } else if (kind == 'VP8 ' || kind == 'VP8L') {
       if (frame != null) throw _Refused(_unreadable);
       if (kind == 'VP8 ') {

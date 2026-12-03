@@ -165,6 +165,36 @@ void main() {
         expect(wallpaperBytesProblem(fill), unsupportedImage);
       });
 
+      test('JPEG: only the markers of a still JPEG (0xFF00 can hide a huge frame)', () {
+        // a 16500×100 SOF0 and EXIF inside 0xFF00 <len>: a decoder skips the two bytes and reads them
+        final hidden = [..._segment(0xe1, 1000), 0xff, 0xc0, 0, 11, 8, 0, 100, 16500 >> 8, 16500 & 255, 1, 1, 0x11, 0];
+        final good = scanJpeg();
+        final sof = good.indexOf(0xc0) - 1;
+        final sneaky = Uint8List.fromList([...good.sublist(0, sof), 0xff, 0x00, (hidden.length + 2) >> 8, (hidden.length + 2) & 255, ...hidden, ...good.sublist(sof)]);
+        expect(wallpaperBytesProblem(sneaky), 'unreadable image');
+        for (final m in [0x02, 0xbf, 0xc8, 0xdc, 0xde, 0xdf, 0xf0, 0xfd]) {
+          expect(wallpaperBytesProblem(scanJpeg(segments: [_segment(m, 100)])), 'unreadable image', reason: m.toRadixString(16));
+        }
+        expect(wallpaperBytesProblem(scanJpeg(segments: [_segment(0xdb, 65), _segment(0xc4, 17), _segment(0xdd, 2)])), isNull);
+      });
+
+      test('WebP: one alpha chunk, after VP8X and before the frame', () {
+        List<int> chunk(String kind, List<int> data) =>
+            [...ascii.encode(kind), data.length & 255, (data.length >> 8) & 255, 0, 0, ...data, if (data.length.isOdd) 0];
+        Uint8List riff(List<List<int>> chunks) {
+          final body = [...ascii.encode('WEBP'), for (final c in chunks) ...c];
+          return Uint8List.fromList([...ascii.encode('RIFF'), body.length & 255, (body.length >> 8) & 255, (body.length >> 16) & 255, 0, ...body]);
+        }
+        final vp8x = chunk('VP8X', [0x10, 0, 0, 0, 15, 0, 0, 15, 0, 0]);
+        const bits = 15 | (15 << 14);
+        final frame = chunk('VP8L', [0x2f, bits & 255, (bits >> 8) & 255, (bits >> 16) & 255, bits >> 24, 0, 0]);
+        final alph = chunk('ALPH', List.filled(20, 0));
+        expect(wallpaperBytesProblem(riff([vp8x, alph, frame])), isNull);
+        expect(wallpaperBytesProblem(riff([vp8x, alph, alph, frame])), 'unreadable image');
+        expect(wallpaperBytesProblem(riff([vp8x, frame, alph])), 'unreadable image');
+        expect(wallpaperBytesProblem(riff([alph, frame])), 'unreadable image');
+      });
+
       test('WebP: unknown chunks and data past the RIFF size count', () {
         expect(wallpaperBytesProblem(webp()), isNull);
         expect(wallpaperBytesProblem(webp(extra: [_webpChunk('EXIF', 1024)])), isNull);
