@@ -11,23 +11,11 @@ import 'posix.dart';
 /// Small files read with a cap (settings, state, config).
 const smallFileMax = 4 * 1024 * 1024;
 
-/// The text of a regular file of at most [limit] bytes, or null.
+/// The text of a regular file of at most [limit] bytes, or null: opened once, non-blocking, its
+/// type and size checked on the descriptor (a FIFO swapped in is never waited on).
 String? readSmall(String path, {int limit = smallFileMax}) {
-  try {
-    final f = File(path);
-    final stat = f.statSync();
-    if (stat.type != FileSystemEntityType.file || stat.size > limit) return null;
-    final raf = f.openSync();
-    try {
-      final bytes = raf.readSync(limit + 1);
-      if (bytes.length > limit) return null;
-      return utf8.decode(bytes, allowMalformed: true);
-    } finally {
-      raf.closeSync();
-    }
-  } on FileSystemException {
-    return null;
-  }
+  final bytes = Posix.instance.readRegular(path, limit);
+  return bytes == null ? null : utf8.decode(bytes, allowMalformed: true);
 }
 
 /// JSON from [path], or [fallback] when missing, too large or not JSON.
@@ -120,22 +108,8 @@ void ensurePrivateCache(String dir, {required int uid, required int? Function(St
 }
 
 /// The bytes of a cached picture: a regular file (no link), at most [limit]
-/// bytes, read bounded from the opened file; null otherwise.
-Uint8List? readCachedBytes(String path, int limit) {
-  try {
-    if (FileSystemEntity.typeSync(path, followLinks: false) != FileSystemEntityType.file) return null;
-    final raf = File(path).openSync();
-    try {
-      if (raf.lengthSync() > limit) return null;
-      final bytes = raf.readSync(limit + 1);
-      return bytes.length > limit ? null : bytes;
-    } finally {
-      raf.closeSync();
-    }
-  } on FileSystemException {
-    return null;
-  }
-}
+/// bytes, read bounded from the opened (non-blocking) file; null otherwise.
+Uint8List? readCachedBytes(String path, int limit) => Posix.instance.readRegular(path, limit, follow: false);
 
 /// A JSON object file with typed access, re-read on every [load].
 final class JsonFile {

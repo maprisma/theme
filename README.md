@@ -64,7 +64,10 @@ and uses the same theme format (Omarchy's `colors.toml`), so themes move freely 
 - **Pictures** (wallpapers handed to the desktop, and every wallpaper and preview the app shows) are JPEG, PNG
   or still WebP of at most 50 MiB, 16384 px per side and 64 megapixels, with at most 2 MiB of metadata
   (compressed PNG text and colour profiles counted unpacked, any bytes after the picture included); animated
-  pictures and other formats are refused with the reason.
+  pictures and other formats are refused with the reason. The command line (`maprisma-theme-core list`
+  and `call`, which Maprisma Settings runs per request) remembers each check in
+  `~/.cache/maprisma-theme/checks/wallpapers.json` (private, at most 4096 pictures), only for the very same
+  file (path, size, modification and change time, inode) and only from the same version.
 - **Corners** (**Settings → General → Corners**): like the desktop's windows, slightly rounded (6 px),
   rounded (12 px) or square. The window, cards, dialogs and menus take the full radius; buttons, choice boxes,
   fields, tooltips and key caps at most 8 px; check boxes, slider tracks, progress bars, colour swatches and

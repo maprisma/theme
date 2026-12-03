@@ -90,14 +90,18 @@ final class CurlDownloader implements Downloader {
     process.stderr.listen((c) {
       if (err.length < 4096) err.addAll(c);
     });
+    var exited = false;
     try {
       yield* process.stdout;
       final code = await process.exitCode;
+      exited = true;
       if (code != 0) {
         throw StateError(trf("download failed: {0}", [_line(utf8.decode(err, allowMalformed: true), 300)]));
       }
     } finally {
       _running.remove(process);
+      // The listener stopped early (too much data, a wrong size): curl goes now, not at its deadline.
+      if (!exited) process.kill(ProcessSignal.sigterm);
     }
   }
 

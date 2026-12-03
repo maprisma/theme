@@ -1,5 +1,7 @@
 import 'i18n.dart';
 import 'posix.dart';
+import 'store.dart' show writeAtomic;
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -135,11 +137,13 @@ String? extensionForMime(String mime) => _mimeExts[mime.split(';').first.trim().
 
 (int, int, int)? _jpegSize(_Source s) {
   s.pos = 2;
+  var fill = 0; // 0xFF fill bytes before markers count against the walk too
   for (var i = 0; i < 10000; i++) {
     final byte = s.read(1);
     if (byte.isEmpty || byte[0] != 0xff) return null;
     var marker = s.read(1);
     while (marker.isNotEmpty && marker[0] == 0xff) {
+      if (++fill > _maxImageWalk) return null;
       marker = s.read(1);
     }
     if (marker.isEmpty) return null;
@@ -623,30 +627,90 @@ String? wallpaperBytesProblem(Uint8List data) {
   }
 }
 
-/// [wallpaperProblem], remembered per file (path, size, modification time) for the lists that
-/// are read again and again: each picture is walked once while it stays the same. At most
-/// [_maxChecks] are remembered; then the oldest go.
-final _checks = <String, (int, int, String?)>{};
+/// What tells one file from another: size, modification and change time (ns), inode, device.
+typedef _FileKey = (int, int, int, int, int);
+
+/// [wallpaperProblem], remembered per file for the lists that are read again and again: each
+/// picture is walked once while it stays the very same file (path and [_FileKey]; a rewrite
+/// changes the change time even when the modification time is set back). At most [_maxChecks]
+/// are remembered; then the oldest go. A process started again and again (the CLI's `list`, run
+/// per call by Maprisma Settings) keeps them on disk: [useWallpaperCheckFile].
+final _checks = <String, (_FileKey, String?)>{};
 const _maxChecks = 8192;
 
 String? cachedWallpaperProblem(String path) {
-  final FileStat st;
-  try {
-    st = FileStat.statSync(path);
-  } on FileSystemException {
-    return _unreadable;
-  }
-  final key = (st.size, st.modified.microsecondsSinceEpoch);
+  final key = Posix.instance.fileKey(path);
+  if (key == null) return _unreadable;
   final known = _checks[path];
-  if (known != null && known.$1 == key.$1 && known.$2 == key.$2) return known.$3;
+  if (known != null && known.$1 == key) return known.$2;
   final problem = wallpaperProblem(path);
   _checks.remove(path);
-  _checks[path] = (key.$1, key.$2, problem);
+  _checks[path] = (key, problem);
   while (_checks.length > _maxChecks) {
     _checks.remove(_checks.keys.first);
   }
+  if (_checkFile != null) _checksChanged = true;
   return problem;
 }
+
+String? _checkFile;
+String _checkStamp = '';
+bool _checksChanged = false;
+
+/// Entries [saveWallpaperChecks] keeps (the newest), paths longer than [_maxSavedPath] left out:
+/// the file stays well below [_maxCheckFileBytes].
+const _maxSavedChecks = 4096;
+const _maxSavedPath = 1024;
+const _maxCheckFileBytes = 8 * 1024 * 1024;
+
+/// Keeps [cachedWallpaperProblem]'s results in [file] between runs: a 0600 file in a private
+/// cache folder of this account's (the caller makes sure of the folder), read without following a
+/// link. Entries made under another [stamp] (the core version, whose rules made them, and the
+/// language of their reasons) are ignored, and so is a file that is unreadable, too large or not
+/// such a list; each entry only counts for a file whose key is still the same. Null stops it.
+void useWallpaperCheckFile(String? file, {String stamp = ''}) {
+  _checkFile = file;
+  _checkStamp = stamp;
+  _checksChanged = false;
+  if (file == null) return;
+  final bytes = Posix.instance.readRegular(file, _maxCheckFileBytes, follow: false);
+  if (bytes == null) return;
+  final Object? saved;
+  try {
+    saved = jsonDecode(utf8.decode(bytes));
+  } on FormatException {
+    return;
+  }
+  if (saved is! Map || saved['stamp'] != stamp || saved['checks'] is! List) return;
+  final entries = saved['checks'] as List;
+  for (final e in entries.length > _maxSavedChecks ? entries.sublist(entries.length - _maxSavedChecks) : entries) {
+    if (e is! List || e.length != 7) continue;
+    final [path, size, modified, changed, inode, device, problem] = e;
+    if (path is! String || size is! int || modified is! int || changed is! int || inode is! int || device is! int) continue;
+    if (problem != null && problem is! String) continue;
+    _checks.putIfAbsent(path, () => ((size, modified, changed, inode, device), problem as String?));
+  }
+  while (_checks.length > _maxChecks) {
+    _checks.remove(_checks.keys.first);
+  }
+}
+
+/// Writes the remembered checks to [useWallpaperCheckFile]'s file when they changed (atomically,
+/// a new 0600 file renamed over it, never through a link). Throws [FileSystemException].
+void saveWallpaperChecks() {
+  final file = _checkFile;
+  if (file == null || !_checksChanged) return;
+  final rows = [
+    for (final MapEntry(key: path, value: (key, problem)) in _checks.entries)
+      if (path.length <= _maxSavedPath) [path, key.$1, key.$2, key.$3, key.$4, key.$5, problem],
+  ];
+  final keep = rows.length > _maxSavedChecks ? rows.sublist(rows.length - _maxSavedChecks) : rows;
+  writeAtomic(file, utf8.encode(jsonEncode({'stamp': _checkStamp, 'checks': keep})));
+  _checksChanged = false;
+}
+
+/// Forgets every remembered check (tests).
+void forgetWallpaperChecks() => _checks.clear();
 
 // --- HEIC / HEIF -----------------------------------------------------------------
 
@@ -722,6 +786,12 @@ Map<int, Uint8List?> _heifItemData(Uint8List file, Uint8List meta, Map<String, (
   final offsetSize = meta[pos] >> 4, lengthSize = meta[pos] & 15;
   final baseSize = meta[pos + 1] >> 4;
   final indexSize = (version == 1 || version == 2) ? meta[pos + 1] & 15 : 0;
+  // ISO/IEC 14496-12: each field is 0, 4 or 8 bytes. Extents of 0-byte fields read nothing, so
+  // the extents of all items together are capped (else 65535 × 65535 empty steps).
+  for (final size in [offsetSize, lengthSize, baseSize, indexSize]) {
+    if (size != 0 && size != 4 && size != 8) throw FormatException(tr("truncated iloc"));
+  }
+  var extentsLeft = _maxImageWalk;
   pos += 2;
   int take(int n) {
     if (pos + n > b) throw FormatException(tr("truncated iloc"));
@@ -738,6 +808,8 @@ Map<int, Uint8List?> _heifItemData(Uint8List file, Uint8List meta, Map<String, (
     take(2); // data reference index
     final base = take(baseSize);
     final extents = take(2);
+    extentsLeft -= extents;
+    if (extentsLeft < 0) throw FormatException(tr("truncated iloc"));
     int? first;
     for (var e = 0; e < extents; e++) {
       if (indexSize > 0) take(indexSize);

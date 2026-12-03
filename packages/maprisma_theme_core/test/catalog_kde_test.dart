@@ -62,6 +62,22 @@ void main() {
     }
   }
 
+  test('a stale cached preview is only kept when it still passes the checks', () async {
+    final e = entry(7, 'No Picture')..remove('previewpic1'); // no preview address to fetch again
+    list([e], total: 1);
+    final path = '${env.paths.cache}/previews/kde-store-7';
+    Directory('${env.paths.cache}/previews').createSync(recursive: true);
+    final old = DateTime.now().subtract(const Duration(days: 3));
+    File(path)
+      ..writeAsBytesSync([...ascii.encode('GIF89a'), 1, 0, 1, 0, 0, 0, 0, 0x3b])
+      ..setLastModifiedSync(old);
+    expect(await kdePreview(env.core.ctx, 7), isNull);
+    File(path)
+      ..writeAsBytesSync(tinyPng)
+      ..setLastModifiedSync(old);
+    expect(await kdePreview(env.core.ctx, 7), path);
+  });
+
   test('the list keeps single .colors files from the file servers only', () async {
     list([
       entry(1, 'One Dark'),

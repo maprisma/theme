@@ -4,6 +4,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'store.dart';
+import 'posix.dart';
 
 const _maxBytes = 4096;
 
@@ -32,17 +33,13 @@ void writeThemeBlurFlag(bool on, Map<String, String> environment) {
     if (type != FileSystemEntityType.file && type != FileSystemEntityType.notFound) return;
     var settings = <String, dynamic>{};
     if (type == FileSystemEntityType.file) {
-      final file = File(path).openSync();
+      // opened once, non-blocking, checked on the descriptor (never a link, never a FIFO swapped in)
+      final bytes = Posix.instance.readRegular(path, _maxBytes, follow: false);
       try {
-        final bytes = file.readSync(_maxBytes + 1);
-        if (bytes.length <= _maxBytes) {
-          final value = jsonDecode(utf8.decode(bytes, allowMalformed: true));
-          if (value is Map<String, dynamic>) settings = value;
-        }
+        final value = bytes == null ? null : jsonDecode(utf8.decode(bytes, allowMalformed: true));
+        if (value is Map<String, dynamic>) settings = value;
       } on FormatException {
         // not JSON: written anew
-      } finally {
-        file.closeSync();
       }
     }
     if (settings['theme_blur'] == on) return;

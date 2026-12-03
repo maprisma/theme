@@ -180,20 +180,22 @@ String? cachedKdePreview(Ctx ctx, int id) {
 Future<String?> kdePreview(Ctx ctx, int id) async {
   final path = _previewPath(ctx, id);
   final have = FileSystemEntity.typeSync(path, followLinks: false) == FileSystemEntityType.file;
+  // a stale copy kept when the download fails: only one that still passes the checks
+  String? stale() => have && cachedWallpaperProblem(path) == null ? path : null;
   if (have) {
     final age = ctx.clock().difference(File(path).lastModifiedSync());
     if (!age.isNegative && age < previewTtl && cachedWallpaperProblem(path) == null) return path;
   }
   final url = (await kdeEntry(id)).previewUrl;
-  if (url == null) return have ? path : null;
+  if (url == null) return stale();
   final reply = await netFetch(NetRequest(url, hosts: {_imageHost}, maxBytes: maxPreviewBytes));
   final data = reply?.status == 200 ? reply!.body : null;
-  if (data == null || wallpaperBytesProblem(data) != null) return have && cachedWallpaperProblem(path) == null ? path : null;
+  if (data == null || wallpaperBytesProblem(data) != null) return stale();
   try {
     privateDir(ctx.paths.cache, create: true);
     writeAtomic(path, data);
   } on FileSystemException {
-    return have ? path : null;
+    return stale();
   }
   return path;
 }

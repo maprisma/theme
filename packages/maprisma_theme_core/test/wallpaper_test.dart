@@ -159,6 +159,10 @@ void main() {
         expect(wallpaperBytesProblem(scanJpeg(scans: 64)), isNull);
         expect(wallpaperBytesProblem(scanJpeg(scans: 65)), 'JPEG has too many scans');
         expect(wallpaperBytesProblem(jpeg(16, 16)), 'unreadable image'); // no image data at all
+        // the header walk stops after a bounded run of 0xFF fill bytes (no size read at all)
+        final sof = scanJpeg().sublist(20);
+        final fill = Uint8List.fromList([0xff, 0xd8, ...List.filled(100002, 0xff), ...sof.sublist(1)]);
+        expect(wallpaperBytesProblem(fill), unsupportedImage);
       });
 
       test('WebP: unknown chunks and data past the RIFF size count', () {
@@ -258,6 +262,25 @@ void main() {
       expect(heifSizeProblem(Uint8List.fromList([0, 0, 0, 16, ...ascii.encode('ftypheic'), 0, 0, 0, 0])),
           'not a readable HEIC/HEIF photo');
     });
+
+    test('HEIF: an iloc of empty extents is refused, not walked billions of times', () {
+      List<int> be(int v, int n) => [for (var i = n - 1; i >= 0; i--) (v >> (8 * i)) & 255];
+      List<int> box(String kind, List<int> body) => [...be(body.length + 8, 4), ...ascii.encode(kind), ...body];
+      final ispe = box('ispe', [0, 0, 0, 0, ...be(64, 4), ...be(64, 4)]);
+      final infe = box('infe', [2, 0, 0, 0, ...be(1, 2), 0, 0, ...ascii.encode('grid'), 0]);
+      List<int> iloc(int sizes) => box('iloc', [
+        1, 0, 0, 0, sizes, 0, ...be(65535, 2),
+        for (var n = 0; n < 65535; n++) ...[...be(n + 1, 2), 0, 0, 0, 0, ...be(65535, 2)],
+      ]);
+      Uint8List heif(int sizes) => Uint8List.fromList([
+        ...box('ftyp', ascii.encode('heic\x00\x00\x00\x00')),
+        ...box('meta', [0, 0, 0, 0, ...box('iprp', box('ipco', ispe)), ...box('iinf', [0, 0, 0, 0, ...be(1, 2), ...infe]), ...iloc(sizes)]),
+      ]);
+      final watch = Stopwatch()..start();
+      expect(heifSizeProblem(heif(0)), 'not a readable HEIC/HEIF photo'); // 0-byte offsets and lengths
+      expect(heifSizeProblem(heif(0x33)), 'not a readable HEIC/HEIF photo'); // 3-byte fields: not in the spec
+      expect(watch.elapsed, lessThan(const Duration(seconds: 5)));
+    }, timeout: const Timeout(Duration(seconds: 30)));
 
     test('file lists: file URIs and absolute paths that exist, at most 10', () {
       final dir = Directory.systemTemp.createTempSync('wp-list-');
@@ -367,6 +390,59 @@ void main() {
       expect(flipWallpapers(env.core.ctx, env.core.ctx.theme('nord'), isCurrent: false), ['$dir/backgrounds/a.png']);
       File(scans).writeAsBytesSync(scanJpeg(scans: 3)); // changed: walked again
       expect(cachedWallpaperProblem(scans), isNull);
+    });
+
+    test('the CLI keeps the checks on disk, trusted only for the very same file', () async {
+      final dir = addTheme(env, 'nord', wallpapers: ['a.png']);
+      final bad = '$dir/backgrounds/b.jpg';
+      File(bad).writeAsBytesSync(scanJpeg(scans: 65));
+      forgetWallpaperChecks();
+      expect(await runCli(['call', 'wallpapers.list', '{"slug": "nord"}'], service: env.core), 0);
+      final folder = '${env.paths.cache}/checks';
+      final file = File('$folder/wallpapers.json');
+      expect(FileStat.statSync(folder).mode & 511, 448); // 0700
+      expect(file.statSync().mode & 511, 384); // 0600
+      final saved = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
+      final stamp = saved['stamp'] as String;
+      expect(stamp, startsWith(coreVersion));
+      List<dynamic> row(Map<String, dynamic> data, String name) =>
+          (data['checks'] as List).cast<List<dynamic>>().firstWhere((r) => (r[0] as String).endsWith('/$name'));
+      expect(row(saved, 'a.png')[6], isNull);
+      expect(row(saved, 'b.jpg')[6], 'JPEG has too many scans');
+      final path = row(saved, 'b.jpg')[0] as String;
+
+      // A new run reads the file: an entry for an unchanged file is taken as it is (here, a
+      // forged "fine" shows it is not walked again) …
+      void forge() {
+        final data = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
+        row(data, 'b.jpg')[6] = null;
+        file.writeAsStringSync(jsonEncode(data));
+      }
+
+      forge();
+      forgetWallpaperChecks();
+      useWallpaperCheckFile(file.path, stamp: stamp);
+      expect(cachedWallpaperProblem(path), isNull);
+      // … but the same path holding a rewritten file is walked again.
+      File(bad).writeAsBytesSync(scanJpeg(scans: 65));
+      expect(cachedWallpaperProblem(path), 'JPEG has too many scans');
+      saveWallpaperChecks();
+
+      forge();
+      for (final (label, setUp, useStamp) in [
+        ('another version or language', () {}, 'other'),
+        ('a corrupt file', () => file.writeAsStringSync('{"stamp": "$stamp", "checks": [["$path", 1'), stamp),
+        ('a link', () {
+          file.renameSync('$folder/elsewhere.json');
+          Link(file.path).createSync('$folder/elsewhere.json');
+        }, stamp),
+      ]) {
+        setUp();
+        forgetWallpaperChecks();
+        useWallpaperCheckFile(file.path, stamp: useStamp);
+        expect(cachedWallpaperProblem(path), 'JPEG has too many scans', reason: label);
+      }
+      useWallpaperCheckFile(null);
     });
 
     test('a GIF in a theme folder is listed with the reason and left out of the flip', () async {

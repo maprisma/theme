@@ -4,12 +4,16 @@ import 'dart:io';
 
 import 'context.dart';
 import 'core.dart';
+import 'images.dart' show saveWallpaperChecks, useWallpaperCheckFile;
+import 'posix.dart';
+import 'store.dart' show ensurePrivateCache;
 
 /// `maprisma-theme-core <command> [args]` for the panel applet and keyboard
 /// shortcuts (docs/cosmic-interface.md). Prints one JSON object.
 Future<int> runCli(List<String> args, {CoreService? service}) async {
   final core = service ?? CoreService(environment: Platform.environment);
   languageSetting = core.ctx.settings.get('language') as String? ?? 'auto';
+  languageEnvironment = core.ctx.environment;
   if (args.isEmpty) {
     stderr.writeln(trf('Usage: {0}', ['maprisma-theme-core apply <slug> [<wallpaper>] | bg next|prev | bg set <slug> <path> | theme next|prev | workspace <n> | tick | menu | autostart | status | list | call <method> [<json>]']));
     return 2;
@@ -20,7 +24,7 @@ Future<int> runCli(List<String> args, {CoreService? service}) async {
       stdout.writeln(jsonEncode({'error': call.error}));
       return 2;
     }
-    return _run(core, call.method!, call.params!);
+    return _runRemembering(core, call.method!, call.params!);
   }
   final (method, params) = switch (args) {
     ['apply', final slug] => ('themes.apply', <String, dynamic>{'slug': slug}),
@@ -40,7 +44,30 @@ Future<int> runCli(List<String> args, {CoreService? service}) async {
     stdout.writeln(jsonEncode({'error': 'bad_args'}));
     return 2;
   }
-  return _run(core, method, params);
+  return _runRemembering(core, method, params);
+}
+
+/// [_run] with the wallpaper checks kept on disk between runs (Maprisma Settings starts one run
+/// per call, and every list walks each preview and wallpaper): a private cache folder of this
+/// account's; when it isn't one, the pictures are walked as before.
+Future<int> _runRemembering(CoreService core, String method, Map<String, dynamic> params) async {
+  final dir = '${core.ctx.paths.cache}/checks';
+  try {
+    ensurePrivateCache(dir, uid: Posix.instance.uid, ownerOf: Posix.instance.owner);
+    useWallpaperCheckFile('$dir/wallpapers.json', stamp: '$coreVersion $currentLanguage');
+  } on FileSystemException {
+    useWallpaperCheckFile(null);
+  }
+  try {
+    return await _run(core, method, params);
+  } finally {
+    try {
+      saveWallpaperChecks();
+    } on FileSystemException {
+      // walked again next time
+    }
+    useWallpaperCheckFile(null);
+  }
 }
 
 /// The routes `call` may reach (Maprisma Settings' workspace page and the like).

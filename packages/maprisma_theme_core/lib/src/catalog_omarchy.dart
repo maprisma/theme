@@ -133,6 +133,8 @@ Future<String?> omarchyPreview(Ctx ctx, OmarchyTheme theme) async {
   final path = '${_previewDir(ctx)}/${theme.preview}';
   final type = FileSystemEntity.typeSync(path, followLinks: false);
   final have = type == FileSystemEntityType.file;
+  // a stale copy kept when the download fails: only one that still passes the checks
+  String? stale() => have && cachedWallpaperProblem(path) == null ? path : null;
   if (have) {
     final age = ctx.clock().difference(File(path).lastModifiedSync());
     if (!age.isNegative && age < previewTtl && cachedWallpaperProblem(path) == null) return path;
@@ -141,12 +143,12 @@ Future<String?> omarchyPreview(Ctx ctx, OmarchyTheme theme) async {
     NetRequest(Uri.parse('$omarchySite/assets/themes/${theme.preview}'), hosts: _hosts, maxBytes: maxPreviewBytes),
   );
   final data = reply?.status == 200 ? reply!.body : null;
-  if (data == null || wallpaperBytesProblem(data) != null) return have && cachedWallpaperProblem(path) == null ? path : null;
+  if (data == null || wallpaperBytesProblem(data) != null) return stale();
   try {
     privateDir(ctx.paths.cache, create: true); // made 0700 first, not by the nested create
     writeAtomic(path, data);
   } on FileSystemException {
-    return have ? path : null;
+    return stale();
   }
   return path;
 }

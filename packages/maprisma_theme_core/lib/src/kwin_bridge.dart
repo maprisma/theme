@@ -5,6 +5,9 @@ import 'dart:io';
 
 import 'package:dbus/dbus.dart';
 
+import 'posix.dart';
+import 'store.dart' show ensurePrivateCache;
+
 const kwinCallbackInterface = 'io.github.maprisma.KWinBridge';
 
 /// Injectable script transport. The bridge owns scripts, but never the bus.
@@ -104,11 +107,19 @@ class KWinBridge {
     : this.withScripting(_BusScripting(bus), scriptDir: scriptDir);
 
   KWinBridge.withScripting(this._scripting, {String? scriptDir})
-    : scriptDir =
-          scriptDir ??
-          '${Platform.environment['XDG_RUNTIME_DIR'] ?? Directory.systemTemp.path}/maprisma-theme' {
+    : scriptDir = scriptDir ?? defaultScriptDir(Platform.environment) {
     callbackPath = '/io/github/maprisma/KWinBridge/b${pid}_${_sequence++}';
     _callback = _Callback(this, callbackPath);
+  }
+
+  /// Where scripts go without a [scriptDir]: the session's runtime folder, else the user's own
+  /// cache (as Paths.runtime), never a folder others share such as /tmp.
+  static String defaultScriptDir(Map<String, String> environment) {
+    final runtime = environment['XDG_RUNTIME_DIR'];
+    if (runtime != null && runtime.startsWith('/')) return '$runtime/maprisma-theme';
+    final cache = environment['XDG_CACHE_HOME'];
+    final base = cache != null && cache.startsWith('/') ? cache : '${environment['HOME'] ?? '/nonexistent'}/.cache';
+    return '$base/maprisma-theme/run';
   }
 
   Future<void> _ready() => _registration ??= _scripting.register(_callback);
@@ -134,22 +145,14 @@ class KWinBridge {
   }
 
   Future<File> _write(String plugin, String source) async {
-    await Directory(scriptDir).create(recursive: true);
+    // A folder of this account's, closed to others (a link or someone else's folder throws).
+    ensurePrivateCache(scriptDir, uid: Posix.instance.uid, ownerOf: Posix.instance.owner);
     final file = File('$scriptDir/$plugin.js');
-    // Create with restrictive permissions before writing any script contents.
-    await file.create(exclusive: true);
-    final mode = await Process.run('chmod', ['600', file.path]);
-    if (mode.exitCode != 0) {
-      await file.delete();
+    // Created new as 0600 (never through a link, never over a file), then written.
+    if (!Posix.instance.writeNewPrivate(file.path, utf8.encode(source))) {
       throw FileSystemException(tr('Cannot secure KWin script'), file.path);
     }
-    try {
-      await file.writeAsString(source);
-      return file;
-    } catch (_) {
-      await file.delete();
-      rethrow;
-    }
+    return file;
   }
 
   Future<void> _clean(String plugin, File? file) async {

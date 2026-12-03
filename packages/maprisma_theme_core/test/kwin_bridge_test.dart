@@ -112,6 +112,23 @@ void main() {
     await directory.delete(recursive: true);
   });
 
+  test('scripts go to a private folder, never a shared one like /tmp', () async {
+    expect(KWinBridge.defaultScriptDir({'XDG_RUNTIME_DIR': '/run/user/1000', 'HOME': '/home/u'}), '/run/user/1000/maprisma-theme');
+    expect(KWinBridge.defaultScriptDir({'HOME': '/home/u'}), '/home/u/.cache/maprisma-theme/run');
+    expect(KWinBridge.defaultScriptDir({'XDG_RUNTIME_DIR': 'rel', 'XDG_CACHE_HOME': '/c', 'HOME': '/home/u'}), '/c/maprisma-theme/run');
+    final open = Directory('${directory.path}/open')..createSync();
+    Process.runSync('chmod', ['777', open.path]);
+    final linked = Link('${directory.path}/linked')..createSync(open.path);
+    final viaLink = KWinBridge.withScripting(fake, scriptDir: linked.path);
+    await expectLater(viaLink.request('state', {}), throwsA(isA<FileSystemException>()));
+    await viaLink.dispose();
+    final closed = KWinBridge.withScripting(fake, scriptDir: open.path);
+    await closed.request('state', {}, timeout: const Duration(milliseconds: 50)).catchError((Object _) => <String, dynamic>{});
+    expect(fake.files.last, startsWith(open.path));
+    await closed.dispose();
+    expect(open.statSync().mode & 0x1ff, 0x1c0); // closed to others before a script goes in
+  });
+
   test('maps workspaces and single/multiple/all/unknown desktop windows', () {
     final s = state();
     expect(wmWorkspaces(s), {

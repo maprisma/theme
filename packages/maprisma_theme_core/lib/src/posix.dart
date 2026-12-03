@@ -248,6 +248,28 @@ final class Posix {
     }
   }
 
+  /// What tells one file from another at [path] (following links), from statx(2): (size,
+  /// modification and change time in nanoseconds, inode, device); null when it can't be read.
+  /// A rewrite changes the change time even when the modification time is set back.
+  (int, int, int, int, int)? fileKey(String path) {
+    final buffer = calloc<Uint8>(256);
+    try {
+      final ok = _withPath(path, (name) => _statx(-100, name, 0, 0xfff, buffer) == 0);
+      if (ok != true) return null;
+      final data = ByteData.sublistView(buffer.asTypedList(256));
+      int time(int at) => data.getInt64(at, Endian.host) * 1000000000 + data.getUint32(at + 8, Endian.host);
+      return (
+        data.getUint64(40, Endian.host), // stx_size
+        time(112), // stx_mtime
+        time(96), // stx_ctime
+        data.getUint64(32, Endian.host), // stx_ino
+        (data.getUint32(136, Endian.host) << 32) | data.getUint32(140, Endian.host), // stx_dev
+      );
+    } finally {
+      calloc.free(buffer);
+    }
+  }
+
   /// The owner's uid of [path] (following links unless [follow] is false), or null.
   int? ownerOf(String path, {bool follow = true}) {
     final buffer = calloc<Uint8>(256);

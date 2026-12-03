@@ -242,7 +242,7 @@ bool windowShown(Map<String, String> env, {String proc = '/proc'}) {
   final runtime = env['XDG_RUNTIME_DIR'];
   if (runtime == null || runtime.isEmpty) return false;
   try {
-    final pid = int.tryParse(File('$runtime/maprisma-theme/window-shown').readAsStringSync().trim());
+    final pid = int.tryParse((readSmall('$runtime/maprisma-theme/window-shown', limit: 64) ?? '').trim());
     return pid != null && pid > 0 && Directory('$proc/$pid').existsSync();
   } on FileSystemException {
     return false;

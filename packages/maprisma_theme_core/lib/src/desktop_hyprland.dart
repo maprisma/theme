@@ -383,13 +383,19 @@ final class HyprlandDesktop extends DesktopBase {
 
   // --- fonts: GTK's gsettings and settings.ini, foot's foot.ini -------------------------------
 
+  /// `gsettings get` of an interface key (a short quoted string), run under coreutils' timeout
+  /// (5 s, then killed) when there is one, since the caller waits synchronously; a longer answer
+  /// than any font name is ignored.
   String? _gsettings(String key) {
     final g = findProgram(paths, environment, 'gsettings');
     if (g == null) return null;
+    final limit = findProgram(paths, environment, 'timeout');
+    final argv = [if (limit != null) ...[limit, '-k', '1', '5'], g, 'get', 'org.gnome.desktop.interface', key];
     try {
-      final r = Process.runSync(g, ['get', 'org.gnome.desktop.interface', key], environment: environment);
+      final r = Process.runSync(argv.first, argv.sublist(1), environment: environment);
       if (r.exitCode != 0) return null;
       final out = '${r.stdout}'.trim();
+      if (out.length > 1024) return null;
       return out.length >= 2 && out.startsWith("'") && out.endsWith("'") ? out.substring(1, out.length - 1) : null;
     } on ProcessException {
       return null;

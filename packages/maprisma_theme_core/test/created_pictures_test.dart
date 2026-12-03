@@ -90,6 +90,23 @@ void main() {
   });
 
   group('downloads', () {
+    test('curl is stopped when the reader stops early (too much data), not left to its deadline', () async {
+      final dir = Directory.systemTemp.createTempSync('fake-curl-');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final curl = File('${dir.path}/curl')
+        ..writeAsStringSync('#!/bin/sh\necho \$\$ > "${dir.path}/pid"\nhead -c 100000 /dev/zero\nexec sleep 60\n');
+      Process.runSync('chmod', ['+x', curl.path]);
+      final dl = CurlDownloader({'PATH': '${dir.path}:/usr/bin:/bin'});
+      expect(await dl.text('https://x.example.com/big', maxBytes: 1000), isNull);
+      final pid = int.parse(File('${dir.path}/pid').readAsStringSync().trim());
+      var gone = false;
+      for (var i = 0; i < 50 && !gone; i++) {
+        gone = !Directory('/proc/$pid').existsSync() || File('/proc/$pid/stat').readAsStringSync().contains(') Z ');
+        if (!gone) await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      expect(gone, isTrue);
+    });
+
     late Directory dir;
     setUp(() => dir = Directory.systemTemp.createTempSync('maprisma-dl-'));
     tearDown(() => dir.deleteSync(recursive: true));
