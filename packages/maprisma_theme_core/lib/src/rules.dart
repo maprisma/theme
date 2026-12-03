@@ -218,13 +218,22 @@ void appendAskAiLog(
       )) {
         return;
       }
-      final data = File(path);
-      final lines = data.readAsStringSync().split('\n');
+      // At most the newest [askAiLogBytes]: a larger log (another app's, or grown outside) is read
+      // from there on, its first, partial line dropped, and trimmed below.
+      final tail = Posix.instance.readTail(path, askAiLogBytes);
+      if (tail == null) return;
+      final (bytes, cut) = tail;
+      var text = utf8.decode(bytes, allowMalformed: true);
+      if (cut) {
+        final newline = text.indexOf('\n');
+        text = newline < 0 ? '' : text.substring(newline + 1);
+      }
+      final lines = text.split('\n');
       final complete = lines.sublist(
         0,
         lines.length - 1,
       ); // the part after the last newline is incomplete
-      if (complete.length > askAiLogMax || data.lengthSync() > askAiLogBytes) {
+      if (complete.length > askAiLogMax || cut) { // cut: over [askAiLogBytes]
         final keep = complete.length > askAiLogKeep
             ? complete.sublist(complete.length - askAiLogKeep)
             : complete;
@@ -236,7 +245,7 @@ void appendAskAiLog(
         );
         if (!Posix.instance.writeNewPrivate(
           tmp.path,
-          utf8.encode('${keep.join('\n')}\n'),
+          utf8.encode(keep.isEmpty ? '' : '${keep.join('\n')}\n'),
         )) {
           return;
         }

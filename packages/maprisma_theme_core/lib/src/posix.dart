@@ -325,6 +325,35 @@ final class Posix {
     }
   }
 
+  /// The last [cap] bytes of a regular file (all of it when smaller) and whether its start was
+  /// cut off; null when it is not a regular file or can't be read. Opened as [readRegular] does
+  /// (non-blocking, the type checked on the descriptor), never through a link unless [follow].
+  (Uint8List, bool)? readTail(String path, int cap, {bool follow = false}) {
+    final fd = _withPath(path, (name) => _open(name, _rdonly | _nonBlock | _noCtty | _cloexec | (follow ? 0 : _noFollow), 0)) ?? -1;
+    if (fd < 0) return null;
+    try {
+      final info = _fstat(fd);
+      if (info == null || info.$1 & 0xf000 != 0x8000) return null;
+      final start = info.$2 > cap ? info.$2 - cap : 0;
+      final want = info.$2 - start;
+      final buffer = calloc<Uint8>(want == 0 ? 1 : want);
+      try {
+        var done = 0;
+        while (done < want) {
+          final n = _pread(fd, buffer + done, want - done, start + done);
+          if (n < 0) return null;
+          if (n == 0) break; // shrunk meanwhile
+          done += n;
+        }
+        return (Uint8List.fromList(buffer.asTypedList(done)), start > 0);
+      } finally {
+        calloc.free(buffer);
+      }
+    } finally {
+      _close(fd);
+    }
+  }
+
   /// The bytes of a regular file of at most [cap] bytes, else null:
   /// O_NONBLOCK so a FIFO cannot block, the type and size checked on the
   /// opened descriptor, the read stops after cap + 1 bytes.

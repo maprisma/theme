@@ -402,6 +402,22 @@ void main(List<String> args) {
       }
     }
   });
+  test('an oversized log is read from its newest 1 MiB only and trimmed', () {
+    final file = File(askAiLogFile(e.paths))..parent.createSync(recursive: true);
+    final old = '${jsonEncode({'op': 'old', 'target': 'x' * 900})}\n';
+    final recent = '${jsonEncode({'op': 'recent'})}\n';
+    // ~3 MiB of old entries (one too long to read whole), then a few recent ones
+    file.writeAsStringSync('${'y' * (2 << 20)}\n${old * 1200}${recent * 3}');
+    expect(file.lengthSync(), greaterThan(3 * askAiLogBytes));
+    appendAskAiLog(e.paths, op: 'next', app: 'theme', action: 'theme.apply', target: 'nord', result: 'done');
+    final ops = log().map((entry) => entry['op']).toList();
+    expect(ops.length, lessThanOrEqualTo(askAiLogKeep));
+    expect(ops.sublist(ops.length - 4), ['recent', 'recent', 'recent', 'next']);
+    expect(ops.toSet(), {'old', 'recent', 'next'}); // whole lines only: the cut first one is dropped
+    expect(file.lengthSync(), lessThanOrEqualTo(askAiLogBytes));
+    expect(file.statSync().mode & 511, 384);
+  });
+
   test('log rotation, private modes, stable lock and symlink refusal', () {
     for (var i = 0; i < 1002; i++) {
       appendAskAiLog(
