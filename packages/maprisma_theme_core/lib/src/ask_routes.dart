@@ -52,9 +52,11 @@ Map<String, Handler> askRoutes(Ctx ctx) {
   // The shared choice; Maprisma Theme's own old one while the shared file is not there yet.
   String sharedChoice() => effectiveSharedHelper(ctx.paths.sharedAiSettings, ctx.settings.get('ask_ai_helper'));
 
-  /// "<name> is not available" for a chosen helper that isn't ready.
-  String unavailable(String id, List<Map<String, dynamic>> list) =>
-      trf("{0} is not available", [list.where((h) => h['id'] == id).firstOrNull?['name'] ?? id]);
+  /// "<name> is not available" for a chosen helper that isn't ready; a shared AI settings file
+  /// that cannot be read says so (nothing is asked until it reads cleanly).
+  String unavailable(String id, List<Map<String, dynamic>> list) => id == sharedHelperUnreadable
+      ? tr("The AI settings of Maprisma Settings can’t be read (~/.config/maprisma-ai/settings.json): nothing is asked until they can.")
+      : trf("{0} is not available", [list.where((h) => h['id'] == id).firstOrNull?['name'] ?? id]);
 
   /// The helper an Ask runs with: ready, and the one chosen for every Maprisma app when one is
   /// chosen (a page never swaps in another one, a cloud agent for a local model that is down).

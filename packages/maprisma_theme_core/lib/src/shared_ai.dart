@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:maprisma_core_kit/ai.dart' as kit;
 import 'package:maprisma_core_kit/ai.dart' show sharedHelperAuto, validSharedHelperId;
 
+import 'i18n.dart';
 import 'paths.dart';
 
 // The helper order and pick of every Maprisma app (maprisma-kit 0.3.3): only llama-server /
@@ -31,17 +32,38 @@ const sharedAiDir = 'maprisma-ai';
 /// Whether [choice] names one helper (not automatic).
 bool isChosenHelper(String choice) => choice.isNotEmpty && choice != sharedHelperAuto;
 
-/// The shared choice: "auto" or a helper id; null when the file does not exist (or is no
-/// regular file) — then the app's own old choice may count.
+/// Stands for a shared choice that cannot be read: never a helper id ([validSharedHelperId]
+/// refuses it), never "auto", so nothing is asked until the file reads cleanly.
+const sharedHelperUnreadable = '?unreadable';
+
+/// The shared choice: "auto" or a helper id; null when the file does not exist (not even as a
+/// link) — then the app's own old choice may count. A file that exists but is refused (a link,
+/// another owner, writable by others, …), unreadable, corrupt or holds an unknown helper is
+/// [sharedHelperUnreadable] (maprisma-kit's readSharedHelperStrict: fail closed, never "auto").
 String? readSharedHelper(String path) {
-  if (FileSystemEntity.typeSync(path) != FileSystemEntityType.file) return null;
-  return kit.readSharedHelper(path);
+  if (FileSystemEntity.typeSync(path, followLinks: false) == FileSystemEntityType.notFound) return null;
+  return kit.readSharedHelperStrict(path) ?? sharedHelperUnreadable;
 }
 
 /// The shared choice, else [legacy] (the app's old own one) when the file is absent and it is
-/// valid, else "auto".
+/// valid, else "auto". [sharedHelperUnreadable] when the file exists but cannot be read.
 String effectiveSharedHelper(String path, Object? legacy) =>
     readSharedHelper(path) ?? (validSharedHelperId(legacy) ? legacy as String : sharedHelperAuto);
+
+/// The warning shown with every Ask (always, whatever hint is switched off): Maprisma Theme
+/// cannot see where a helper sends the question.
+String forwardWarning(String helperName) => trf(
+  "{0} may pass your question on to other services (for example a cloud model); Maprisma Theme cannot check this.",
+  [helperName],
+);
+
+/// "Sends to `destination`. `warning`": what the Ask page and the wallpaper search show next to
+/// Ask, for a helper state of `ask.helpers` (its `destination`: the helper and, on a model
+/// server, that server's address).
+String askDestinationText(Map helper) {
+  final name = '${helper['name'] ?? helper['id']}';
+  return '${trf("Sends to {0}.", [helper['destination'] ?? name])} ${forwardWarning(name)}';
+}
 
 Map<String, dynamic>? readSharedObjectPath(String path) {
   if (FileSystemEntity.typeSync(path, followLinks: false) == FileSystemEntityType.notFound) return null;

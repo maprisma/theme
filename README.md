@@ -39,11 +39,14 @@ and uses the same theme format (Omarchy's `colors.toml`), so themes move freely 
   **pi or Hermes on your own model server** (a loopback provider such as llama.cpp's `llama-server` on port 8080
   or Ollama on 11434) is used only when that server is the user's and already running: Maprisma Theme starts
   nothing for an Ask, a server that is down is an error ("Ollama is not running"), and the question is sent once
-  (no retry). Such a helper is never called "on this PC" or "local": pi and Hermes are AI agents, and Ollama can
-  forward a question to a cloud model, so Maprisma Theme does not promise that it stays on this PC. Automatic
-  uses the order of every Maprisma app (llama-server / LM Studio, then Ollama, AI agents last); all of Maprisma
-  Theme's helpers are AI agents, so it is the helpers list's order. A model an Ask loaded is unloaded again on
-  request (through the local ports only).
+  (no retry). Maprisma Theme never promises that a question stays on your computer: next to every Ask (the
+  Ask AI page and the wallpaper search) it always shows where the question goes (the helper, and for a model
+  server its address, e.g. "pi · qwen3 through the model server “ollama” at 127.0.0.1:11434") and that the
+  helper may pass the question on to other services (for example a cloud model), which Maprisma Theme cannot
+  check. Automatic uses the order of every Maprisma app (llama-server / LM Studio, then Ollama, AI agents last);
+  all of Maprisma Theme's helpers are AI agents, so it is the helpers list's order. A helper chosen in Maprisma
+  Settings that is not ready, or a shared AI settings file that cannot be read, is an error, never another
+  helper. A model an Ask loaded is unloaded again on request (through the local ports only).
 - **Wallpapers made on this computer** (only after you agree to the download): Z-Image Turbo through
   stable-diffusion.cpp (Vulkan). The setup downloads the latest `sd-cli` Linux Vulkan release zip from GitHub
   (`leejet/stable-diffusion.cpp`, checked against the SHA-256 digest GitHub lists, every entry checked before it

@@ -10,7 +10,7 @@ import 'package:flutter/services.dart';
 import '../app.dart';
 import '../theme.dart';
 import '../widgets.dart';
-import 'package:maprisma_theme_core/maprisma_theme_core.dart' show resolveSharedHelper;
+import 'package:maprisma_theme_core/maprisma_theme_core.dart' show askDestinationText, resolveSharedHelper;
 import 'wallpapers_page.dart' show failText, previewSeconds;
 
 const _source = 'wallhaven.cc';
@@ -971,6 +971,8 @@ class _WallhavenPageState extends State<WallhavenPage> {
                 child: FilledButton.icon(onPressed: askAi, icon: const Icon(Icons.send, size: 16), label: Text(tr("Ask"))),
               ),
       ]),
+      // Where the Ask goes and the forwarding warning: always shown next to Ask.
+      Text(askDestinationText(helper), key: const ValueKey('wallhaven-destination'), style: hintStyle(context)),
       if (picturePrompt != null && generator != null && generator!['ready'] != true) ...[
         const SizedBox(height: 8),
         generatorBanner(),

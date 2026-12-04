@@ -30,17 +30,17 @@ void main() {
         '$home/.config/maprisma-ai/settings.json');
   });
 
-  test('read: missing file is null; broken file or values are auto; ids pass', () {
+  test('read (strict): missing file is null; a file that cannot be read or holds no valid id never reads as auto', () {
     expect(readSharedHelper(file), isNull);
     for (final (text, want) in [
-      ('not json', 'auto'),
-      ('[1,2]', 'auto'),
+      ('not json', sharedHelperUnreadable),
+      ('[1,2]', sharedHelperUnreadable),
       ('{}', 'auto'),
-      ('{"helper": 7}', 'auto'),
-      ('{"helper": ""}', 'auto'),
-      ('{"helper": "-rf"}', 'auto'),
-      ('{"helper": "has space"}', 'auto'),
-      ('{"helper": "${'a' * 261}"}', 'auto'),
+      ('{"helper": 7}', sharedHelperUnreadable),
+      ('{"helper": ""}', sharedHelperUnreadable),
+      ('{"helper": "-rf"}', sharedHelperUnreadable),
+      ('{"helper": "has space"}', sharedHelperUnreadable),
+      ('{"helper": "${'a' * 261}"}', sharedHelperUnreadable),
       ('{"helper": "auto"}', 'auto'),
       ('{"helper": "claude"}', 'claude'),
       ('{"helper": "pi:ollama/qwen3:8b"}', 'pi:ollama/qwen3:8b'),
@@ -50,6 +50,19 @@ void main() {
       put(text);
       expect(readSharedHelper(file), want, reason: text);
     }
+    expect(validSharedHelperId(sharedHelperUnreadable), isFalse, reason: 'never a helper id');
+    // refused: writable by others, or a link (even to a good file)
+    put('{"helper": "claude"}');
+    Process.runSync('chmod', ['666', file]);
+    expect(readSharedHelper(file), sharedHelperUnreadable);
+    Process.runSync('chmod', ['600', file]);
+    final real = File(p.join(dir.path, 'real.json'))..writeAsStringSync('{"helper": "claude"}');
+    File(file).deleteSync();
+    Link(file).createSync(real.path);
+    expect(readSharedHelper(file), sharedHelperUnreadable, reason: 'a link is not followed');
+    Link(file).deleteSync();
+    Link(file).createSync(p.join(dir.path, 'missing.json'));
+    expect(readSharedHelper(file), sharedHelperUnreadable, reason: 'a dangling link is not a missing file');
   });
 
   test('migration: the old own choice counts only while the shared file is absent', () {
@@ -60,7 +73,7 @@ void main() {
     put('{"helper": "auto"}');
     expect(effectiveSharedHelper(file, 'codex'), 'auto');
     put('{"helper": "nope nope"}');
-    expect(effectiveSharedHelper(file, 'codex'), 'auto', reason: 'a present file wins, even broken');
+    expect(effectiveSharedHelper(file, 'codex'), sharedHelperUnreadable, reason: 'a present file wins, even broken: fail closed');
   });
 
   test('write: atomic, private, keeps unknown keys, refuses bad values', () {
@@ -155,9 +168,24 @@ void main() {
         throwsA(isA<RouteError>().having((e) => e.code, 'code', 'not_ready')),
       );
 
+      // A shared file that cannot be read: nothing is asked (never Automatic).
+      File(shared).writeAsStringSync('not json');
+      h = await env.core.call('ask.helpers');
+      expect(h['chosen'], isNull);
+      expect(h['unavailable'], contains('can’t be read'));
+      await expectLater(
+        env.core.call('ask.run', {'helper': ready.first, 'request': 'a calm dark theme'}),
+        throwsA(isA<RouteError>().having((e) => e.code, 'code', 'not_ready')),
+      );
+
       File(shared).writeAsStringSync('{"helper": "auto"}');
       h = await env.core.call('ask.helpers');
       expect((h['choice'], h['chosen'], h['unavailable']), ('auto', ready.first, null));
+      // every helper names where an Ask goes
+      for (final x in (h['helpers'] as List).cast<Map>()) {
+        expect(x['destination'], isA<String>());
+        expect(x['local'], isFalse);
+      }
     });
 
     test('ask.choose writes the shared file (keeping its other keys), not the own settings', () async {

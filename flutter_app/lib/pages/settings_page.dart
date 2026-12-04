@@ -76,6 +76,7 @@ class _SettingsPageState extends State<SettingsPage> {
   /// that is automatic (the first ready one).
   String? helperInUse;
   bool helperAuto = true;
+  String? helperUnavailable;
   Map<String, dynamic> shortcuts = {}, health = {}, animations = {};
   bool helpersKnown = false, loading = true, animationBusy = false;
   String section = 'general', search = '';
@@ -146,7 +147,10 @@ class _SettingsPageState extends State<SettingsPage> {
       final h = results[5]?['helpers'];
       helpersKnown = h is List;
       helperInUse = results[5]?['chosen'] as String?;
-      helperAuto = results[5]?['choice'] is! String || results[5]?['choice'] == 'auto' || results[5]?['choice'] != helperInUse;
+      // Automatic only when chosen so; a chosen helper that is not ready (or AI settings that
+      // cannot be read) shows the core's reason, never "First ready one".
+      helperAuto = results[5]?['choice'] is! String || results[5]?['choice'] == 'auto';
+      helperUnavailable = results[5]?['unavailable'] as String?;
       helpers = [
         for (final x in h is List ? h : const [])
           if (x is Map && x['installed'] != false) x,
@@ -631,7 +635,7 @@ class _SettingsPageState extends State<SettingsPage> {
       _Row(
         'ask-ai',
         tr("Ask AI"),
-        tr("Describe a theme and an installed, signed-in AI helper (Claude Code, Codex, Gemini CLI, pi, Hermes, another coding agent or a local model) suggests it. Off until you turn it on; it runs only when you click Ask."),
+        tr("Describe a theme and an installed, signed-in AI helper (Claude Code, Codex, Gemini CLI, pi, Hermes or another coding agent; pi and Hermes also with your own model server) suggests it. Off until you turn it on; it runs only when you click Ask, and the Ask AI page shows where it goes."),
         _switch(settings['ask_ai'] == true, (on) => set('ask_ai', on)),
       ),
       _Row(
@@ -658,6 +662,7 @@ class _SettingsPageState extends State<SettingsPage> {
             [
               if (helperAuto) tr("First ready one"),
               ?helpers.where((h) => h['id'] == helperInUse).map((h) => '${h['name'] ?? h['id']}').firstOrNull,
+              if (helperInUse == null && !helperAuto) ?helperUnavailable,
             ].join(' · '),
             style: hintStyle(context),
           ),

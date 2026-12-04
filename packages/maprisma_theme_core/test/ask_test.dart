@@ -382,10 +382,17 @@ void main() {
       expect(h['pi']!['signed_in'], isTrue);
       expect(h['pi:llama/gemma-3']!['local'], isFalse);
       expect(h['pi:llama/gemma-3']!['model_server'], isTrue);
-      final note = h['pi:llama/gemma-3']!['note'] as String;
-      expect(note, contains('does not promise that it stays on this PC'));
-      expect(note, isNot(contains('nothing leaves')));
-      expect(note, isNot(contains('no tokens')));
+      // where an Ask goes (the model server's address) and the forwarding warning, never "on this PC"
+      expect(h['pi:llama/gemma-3']!['destination'], 'pi · gemma-3 through the model server “llama” at 127.0.0.1:8080');
+      expect(h['pi']!['destination'], 'pi · qwen3-8b through the model server “llama” at 127.0.0.1:8080');
+      for (final id in ['pi', 'pi:llama/gemma-3']) {
+        final note = h[id]!['note'] as String;
+        expect(note, contains('may pass your question on to other services (for example a cloud model); Maprisma Theme cannot check this'), reason: id);
+        expect(note, isNot(contains('on this PC')));
+        expect(note, isNot(contains('no tokens')));
+      }
+      expect(askDestinationText(h['pi:llama/gemma-3']!),
+          'Sends to pi · gemma-3 through the model server “llama” at 127.0.0.1:8080. pi · gemma-3 may pass your question on to other services (for example a cloud model); Maprisma Theme cannot check this.');
       expect(h.containsKey('pi:llama/gemma-3'), isTrue);
       expect(h.containsKey('pi:llama/whisper-large'), isFalse);
       expect(h.keys.any((k) => k.contains('remote')), isFalse);
@@ -498,7 +505,7 @@ sleep 30
       await expectLater(runner.run('pi:ollama/qwen3', 'x'),
           throwsA(isA<AskError>().having((e) => e.message, 'message', 'Ollama is not running')));
       await expectLater(runner.run('pi:mine/gemma-3', 'x'),
-          throwsA(isA<AskError>().having((e) => e.message, 'message', 'the local model server (mine) is not running')));
+          throwsA(isA<AskError>().having((e) => e.message, 'message', 'your model server (mine) is not running')));
       expect(serverDownMessage((provider: 'llama', model: 'm', host: '127.0.0.1', port: ollamaPort)), 'Ollama is not running');
       expect(File('$home/systemctl-ran').existsSync(), isFalse, reason: 'no model service is started for an Ask');
       expect(File('$home/pi-ran').existsSync(), isFalse);

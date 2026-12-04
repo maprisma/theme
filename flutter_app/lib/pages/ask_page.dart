@@ -7,7 +7,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:maprisma_theme_core/maprisma_theme_core.dart' show colorLabel, maxNameLength, resolveSharedHelper;
+import 'package:maprisma_theme_core/maprisma_theme_core.dart' show askDestinationText, colorLabel, maxNameLength, resolveSharedHelper;
 
 import '../app.dart';
 import '../backend.dart' show ServiceError;
@@ -36,8 +36,8 @@ List<String> get _examples => [
 ];
 const _maxPrompts = 12, _maxRequest = 600;
 String get _description =>
-    tr("Find or make a theme from a few words with a coding agent on this computer (Claude Code, Codex, pi or Hermes; pi and Hermes also with your own model server), only when you click Ask. Each Ask sends your words with the names and main colors of your installed themes, the omarchy.org theme names and your installed font names; nothing else.");
-String get _noHelper => tr("No helper ready: install a coding agent (Claude Code, Codex, Gemini CLI, pi, Hermes …) and sign in, or connect pi or Hermes to a local model.");
+    tr("Find or make a theme from a few words with an installed coding agent (Claude Code, Codex, pi or Hermes; pi and Hermes also with your own model server), only when you click Ask. Each Ask sends your words with the names and main colors of your installed themes, the omarchy.org theme names and your installed font names; nothing else.");
+String get _noHelper => tr("No helper ready: install a coding agent (Claude Code, Codex, Gemini CLI, pi, Hermes …) and sign in, or connect pi or Hermes to your own model server.");
 String get _maprismaText =>
     tr("Maprisma sets up AI for you: online agents and their providers, and model servers such as llama.cpp or Ollama, connected on one map. Every agent it sets up can answer here too.");
 const _paletteKeys = ['red', 'yellow', 'orange', 'green', 'cyan', 'blue', 'magenta', 'brown'];
@@ -1440,11 +1440,13 @@ class _AskPageState extends State<AskPage> {
                       if (hints && showNote) ...[_note(scheme), const SizedBox(height: 12)],
                       _helperRow(scheme),
                       const SizedBox(height: 8),
+                      // Where an Ask goes and the forwarding warning: always shown with a helper.
+                      if (h != null) Text(askDestinationText(h), key: const ValueKey('ask-destination'), style: hint),
                       Text(
                         h == null
                             ? _noHelper
                             : h['model_server'] == true
-                            ? '${trf("Asks your model server through {0}.", [h['name']])} ${tr("Ollama can forward a question to a cloud model, and an AI agent can switch to an online one, so Maprisma Theme does not promise that it stays on this PC.")} ${tr("Enter asks.")}'
+                            ? tr("Enter asks.")
                             : trf("Uses your {0} plan or tokens, only when you click Ask. Enter asks.", [h['name']]),
                         style: hint,
                       ),
