@@ -686,7 +686,9 @@ final class Daemon {
       _trayRegistered = true;
     }
     final watcher = DBusRemoteObject(bus, name: 'org.kde.StatusNotifierWatcher', path: DBusObjectPath('/StatusNotifierWatcher'));
-    await watcher.callMethod('org.kde.StatusNotifierWatcher', 'RegisterStatusNotifierItem', [DBusString(bus.uniqueName)]);
+    // Register with the well-known name (not unique `:1.x`) so Quickshell's
+    // `startsWith(service)` unregistration bug cannot evict this item on a `:1.24` exit.
+    await watcher.callMethod('org.kde.StatusNotifierWatcher', 'RegisterStatusNotifierItem', [DBusString(daemonBusName)]);
   }
 
   /// Runs until the session ends (or [stop]).
