@@ -7,6 +7,7 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
+import 'package:maprisma_core_kit/files.dart' show PrivateFolder, createPrivateTempDirectory;
 
 import 'context.dart';
 import 'images.dart';
@@ -30,8 +31,8 @@ import 'store.dart' show chmodPath, ensurePrivateCache;
 /// their sums were checked and its program folder is copied; otherwise, or
 /// when that fails, they are downloaded. Nothing of Playground's is used later.
 ///
-/// A picture is made by running our `sd-cli`, no shell, the prompt one
-/// argument; the result is checked and kept in the cache.
+/// A picture is made by running our `sd-cli`, no shell, the prompt in a private
+/// 0600 file (`--prompt-file`) removed after the run; the result is checked and kept in the cache.
 
 /// Model files: Hugging Face repository, path there, size, SHA-256.
 const generatorModels = <(String, String, int, String)>[
@@ -504,17 +505,25 @@ final class CreatedPictures {
     ensurePrivateCache(cacheDir, uid: Posix.instance.uid, ownerOf: Posix.instance.owner);
     final out = '$cacheDir/created-${DateTime.now().millisecondsSinceEpoch}-${seed & 0x7fffffff}.png';
     _cancelled = false;
-    final argv = [
-      '--diffusion-model', model(models[0]),
-      '--vae', model(models[1]),
-      '--llm', model(models[2]),
-      '--cfg-scale', '1.0', '--steps', '8',
-      '-W', '$createdWidth', '-H', '$createdHeight',
-      '-s', '${seed & 0x7fffffff}',
-      '--offload-to-cpu', '--flash-attn', 'off,diffusion=on',
-      '-o', out, '-p', words,
-    ];
+    final promptDir = createPrivateTempDirectory(prefix: 'maprisma-theme-prompt-');
+    final promptFile = '${promptDir.path}/prompt.txt';
     try {
+      final folder = PrivateFolder.open(promptDir.path);
+      try {
+        folder.writeNew('prompt.txt', utf8.encode(words));
+      } finally {
+        folder.close();
+      }
+      final argv = [
+        '--diffusion-model', model(models[0]),
+        '--vae', model(models[1]),
+        '--llm', model(models[2]),
+        '--cfg-scale', '1.0', '--steps', '8',
+        '-W', '$createdWidth', '-H', '$createdHeight',
+        '-s', '${seed & 0x7fffffff}',
+        '--offload-to-cpu', '--flash-attn', 'off,diffusion=on',
+        '-o', out, '--prompt-file', promptFile,
+      ];
       final process = _making = await Process.start(exe, argv, environment: env, workingDirectory: cacheDir);
       process.stdout.drain<void>().ignore();
       final err = <int>[];
@@ -535,6 +544,11 @@ final class CreatedPictures {
       throw RouteError('failed', _line(e.message));
     } finally {
       _making = null;
+      try {
+        promptDir.deleteSync(recursive: true);
+      } on FileSystemException {
+        // gone already
+      }
     }
     final problem = wallpaperProblem(out);
     if (problem != null) {

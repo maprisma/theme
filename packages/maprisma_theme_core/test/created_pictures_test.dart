@@ -64,7 +64,20 @@ List<int> _zip(Map<String, List<int>> entries, {Map<String, int> modes = const {
 }
 
 String _sdCli(String picture) =>
-    '#!/bin/sh\nwhile [ \$# -gt 0 ]; do [ "\$1" = -o ] && cp "$picture" "\$2"; [ "\$1" = -p ] && printf %s "\$2" > "\$(dirname "\$0")/last-prompt"; shift; done\n';
+    '#!/bin/sh\n'
+    'dir="\$(dirname "\$0")"\n'
+    'printf "%s\\n" "\$@" > "\$dir/last-argv"\n'
+    'while [ \$# -gt 0 ]; do\n'
+    '  [ "\$1" = -o ] && cp "$picture" "\$2"\n'
+    '  [ "\$1" = -p ] && printf %s "\$2" > "\$dir/last-prompt"\n'
+    '  if [ "\$1" = --prompt-file ]; then\n'
+    '    printf %s "\$2" > "\$dir/last-prompt-path"\n'
+    '    stat -c "%a" "\$2" > "\$dir/last-prompt-mode"\n'
+    '    stat -c "%a" "\$(dirname "\$2")" > "\$dir/last-prompt-dir-mode"\n'
+    '    cat "\$2" > "\$dir/last-prompt"\n'
+    '  fi\n'
+    '  shift\n'
+    'done\n';
 
 void main() {
   test('the picture prompt only when the answer asks to create', () {
@@ -195,9 +208,30 @@ void main() {
       expect(gp().status()['ready'], isTrue);
       expect(gp().binary, '$gen/sd/master-1/sd-cli');
       expect(dl.calls.where((c) => c.contains('huggingface')), hasLength(3));
-      final made = await gp().make('a misty fjord\nat dawn', 7);
+      final made = await gp().make('a misty fjord\nat dawn SECRET-THEME-42', 7);
       expect(File(made).readAsBytesSync(), _png);
-      expect(File('$gen/sd/master-1/last-prompt').readAsStringSync(), 'a misty fjord at dawn');
+      expect(File('$gen/sd/master-1/last-prompt').readAsStringSync(), 'a misty fjord at dawn SECRET-THEME-42');
+      final argvText = File('$gen/sd/master-1/last-argv').readAsStringSync();
+      expect(argvText, contains('--prompt-file'));
+      expect(argvText, isNot(contains('SECRET-THEME-42')));
+      expect(argvText.split('\n'), isNot(contains('-p')));
+      expect(File('$gen/sd/master-1/last-prompt-mode').readAsStringSync().trim(), '600');
+      expect(File('$gen/sd/master-1/last-prompt-dir-mode').readAsStringSync().trim(), '700');
+      final promptPath = File('$gen/sd/master-1/last-prompt-path').readAsStringSync().trim();
+      expect(File(promptPath).existsSync(), isFalse, reason: 'private prompt file removed after run');
+      expect(Directory(File(promptPath).parent.path).existsSync(), isFalse, reason: 'private prompt dir removed after run');
+
+      // Failure also cleans up the private prompt file.
+      File('$gen/sd/master-1/sd-cli').writeAsStringSync(
+        '#!/bin/sh\n'
+        'dir="\$(dirname "\$0")"\n'
+        'while [ \$# -gt 0 ]; do [ "\$1" = --prompt-file ] && printf %s "\$2" > "\$dir/fail-prompt-path"; shift; done\n'
+        'echo boom >&2; exit 1\n',
+      );
+      await expectLater(gp().make('SECRET-FAIL-99', 8), throwsA(isA<RouteError>().having((e) => e.code, 'code', 'failed')));
+      final failPrompt = File('$gen/sd/master-1/fail-prompt-path').readAsStringSync().trim();
+      expect(File(failPrompt).existsSync(), isFalse);
+      expect(Directory(File(failPrompt).parent.path).existsSync(), isFalse);
     });
 
     test('a complete copy of Maprisma Playground is reused: models hardlinked, program copied, no download', () async {
