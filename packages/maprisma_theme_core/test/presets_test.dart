@@ -71,7 +71,11 @@ void main() {
             'autostart': true,
           },
         },
-      });
+      }, revokeEdited: false);
+      // A save never approves; the user approved both earlier.
+      expect(readJsonMap('${e.paths.state}/autostart.json'), isEmpty);
+      approveAutostartLayout(e.core.ctx, 1, ['editor']);
+      approveAutostartLayout(e.core.ctx, 2, ['browser']);
       await call('presets.save', {'name': 'Keep', 'includeWorkspaces': true});
       await call('presets.apply', {'name': 'Keep', 'confirmed': true});
       expect(
@@ -229,9 +233,11 @@ void main() {
               'autostart': autostart,
             },
           },
-        });
+        }, revokeEdited: false);
         Map results;
         if (autostart) {
+          approveAutostartLayout(e.core.ctx, 1, ['browser']);
+          approveAutostartLayout(e.core.ctx, 2, ['browser']);
           e.core.ctx.environment['XDG_SESSION_ID'] = 'multi';
           results = (await call('presets.autostart'))['results'] as Map;
           expect(results['1']['failed'], isEmpty);
@@ -376,12 +382,14 @@ void main() {
   test('private autostart copy and removal undo', () async {
     windows();
     await call('apppresets.save', {'workspace': 1});
-    await call('apppresets.autostart', {'workspace': 1, 'enabled': true});
+    await call('apppresets.autostart', {'workspace': 1, 'enabled': true, 'apps': ['editor']});
     final f = File('${e.paths.state}/autostart.json');
     expect(f.statSync().mode & 511, 384);
     expect(readJsonMap(e.paths.automationFile)['autostart'], true);
     final r = await call('apppresets.remove', {'workspace': 1, 'index': 0});
-    expect(readJsonMap(f.path)['1']['apps'], isEmpty);
+    // An edit revokes flag and approval; nothing is approved for the edited layout.
+    expect(readJsonMap(f.path), isEmpty);
+    expect(loadWorkspaces(e.core.ctx)['workspaceLayouts']['1']['autostart'], isFalse);
     await call('presets.undo', {'receipt': r['receipt']});
     expect(readJsonMap(f.path)['1']['apps'], ['editor']);
     await call('apppresets.save', {'workspace': 1});
@@ -390,17 +398,100 @@ void main() {
   test('autostart uses approved copy once per login', () async {
     windows();
     await call('apppresets.save', {'workspace': 1});
-    await call('apppresets.autostart', {'workspace': 1, 'enabled': true});
+    await call('apppresets.autostart', {'workspace': 1, 'enabled': true, 'apps': ['editor']});
     e.core.ctx.environment['XDG_SESSION_ID'] = 'test-session';
+    // Changed behind the core's back: still only the approved copy starts.
     final s = loadWorkspaces(e.core.ctx);
     s['workspaceLayouts']['1']['apps'] = ['uninstalled-app'];
-    saveWorkspaces(e.core.ctx, s, approveAutostart: false);
+    writeJson(e.paths.file('workspaces.json'), s);
     expect(
       (await call('presets.autostart'))['results']['1']['failed'],
       isEmpty,
     );
     expect((await call('presets.autostart'))['status'], 'already_started');
   });
+  test('removing or adding an app revokes autostart and its approval', () async {
+    windows();
+    e.desktop.windows = {
+      'windows': [
+        {'id': 'a', 'app_id': 'editor', 'workspace': 1},
+        {'id': 'c', 'app_id': 'terminal', 'workspace': 1},
+      ],
+    };
+    await call('apppresets.save', {'workspace': 1});
+    await call('apppresets.autostart', {'workspace': 1, 'enabled': true, 'apps': ['editor', 'terminal']});
+    final f = '${e.paths.state}/autostart.json';
+    expect(readJsonMap(f)['1']['apps'], ['editor', 'terminal']);
+    await call('apppresets.remove', {'workspace': 1, 'index': 1});
+    final layout = loadWorkspaces(e.core.ctx)['workspaceLayouts']['1'];
+    expect(layout['apps'], ['editor']);
+    expect(layout['autostart'], isFalse);
+    expect(readJsonMap(f), isEmpty, reason: 'never re-approved for the edited layout');
+    // A flag turned on behind the core's back is not approved by a later save either.
+    final s = loadWorkspaces(e.core.ctx);
+    s['workspaceLayouts']['1']['autostart'] = true;
+    writeJson(e.paths.file('workspaces.json'), s);
+    await call('workspaces.set', {'autoMoveOnRestore': true});
+    expect(readJsonMap(f), isEmpty);
+    expect((await call('apppresets.list'))['layouts']['1']['autostartApproved'], isFalse);
+    e.core.ctx.environment['XDG_SESSION_ID'] = 'unapproved';
+    expect((await call('presets.autostart'))['results'], isEmpty);
+  });
+
+  test('autostart approves only the shown layout; a stale one fails closed', () async {
+    windows();
+    await call('apppresets.save', {'workspace': 1});
+    final f = '${e.paths.state}/autostart.json';
+    // Shown before another process added an app.
+    final shown = ['editor'];
+    final s = loadWorkspaces(e.core.ctx);
+    s['workspaceLayouts']['1']['apps'] = ['editor', 'evil'];
+    writeJson(e.paths.file('workspaces.json'), s);
+    await expectLater(
+      call('apppresets.autostart', {'workspace': 1, 'enabled': true, 'apps': shown}),
+      throwsA(isA<RouteError>().having((x) => x.code, 'code', 'stale_layout')),
+    );
+    expect(loadWorkspaces(e.core.ctx)['workspaceLayouts']['1']['autostart'], isFalse);
+    expect(readJsonMap(f), isEmpty);
+    // No shown layout, or an empty one: nothing approved either.
+    await expectLater(
+      call('apppresets.autostart', {'workspace': 1, 'enabled': true}),
+      throwsA(isA<RouteError>().having((x) => x.code, 'code', 'bad_params')),
+    );
+    expect(readJsonMap(f), isEmpty);
+    // The reloaded layout is what gets approved.
+    await call('apppresets.autostart', {'workspace': 1, 'enabled': true, 'apps': ['editor', 'evil']});
+    expect(readJsonMap(f)['1']['apps'], ['editor', 'evil']);
+    // Off needs no layout and drops the approval.
+    await call('apppresets.autostart', {'workspace': 1, 'enabled': false});
+    expect(readJsonMap(f), isEmpty);
+    expect(loadWorkspaces(e.core.ctx)['workspaceLayouts']['1']['autostart'], isFalse);
+  });
+
+  test('list and workspaces.get report the approved autostart state', () async {
+    windows();
+    await call('apppresets.save', {'workspace': 1});
+    await call('apppresets.save', {'workspace': 2});
+    await call('apppresets.autostart', {'workspace': 1, 'enabled': true, 'apps': ['editor']});
+    // Workspace 2: flag on without an approved copy (written behind the core's back).
+    final s = loadWorkspaces(e.core.ctx);
+    s['workspaceLayouts']['2']['autostart'] = true;
+    writeJson(e.paths.file('workspaces.json'), s);
+    final layouts = (await call('apppresets.list'))['layouts'] as Map;
+    expect(layouts['1']['autostart'], isTrue);
+    expect(layouts['1']['autostartApproved'], isTrue);
+    expect(layouts['2']['autostart'], isTrue);
+    expect(layouts['2']['autostartApproved'], isFalse);
+    final state = (await call('workspaces.get'))['state'] as Map;
+    expect(state['workspaceLayouts']['1']['autostartApproved'], isTrue);
+    expect(state['workspaceLayouts']['2']['autostartApproved'], isFalse);
+    // Not stored.
+    expect(readJsonMap(e.paths.file('workspaces.json'))['workspaceLayouts']['1'].containsKey('autostartApproved'), isFalse);
+    // An approved copy anyone else can read counts as none.
+    chmodPath('${e.paths.state}/autostart.json', 420);
+    expect((await call('apppresets.list'))['layouts']['1']['autostartApproved'], isFalse);
+  });
+
   test(
     'named presets confirm apply, follow renames, delete and undo',
     () async {
@@ -492,7 +583,7 @@ void main() {
     expect(loadPresets(e.core.ctx), isEmpty);
     windows();
     await call('apppresets.save', {'workspace': 1});
-    await call('apppresets.autostart', {'workspace': 1, 'enabled': true});
+    await call('apppresets.autostart', {'workspace': 1, 'enabled': true, 'apps': ['editor']});
     chmodPath('${e.paths.state}/autostart.json', 420);
     e.core.ctx.environment['XDG_SESSION_ID'] = 'unsafe';
     expect((await call('presets.autostart'))['status'], 'unsafe_snapshot');

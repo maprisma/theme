@@ -351,7 +351,7 @@ class PresetUndo {
       'theme': ctx.current.slug,
       'wallpaper': ctx.current.wallpaper,
       'look': await captureLook(ctx),
-      'autostart': readJsonMap('${ctx.paths.state}/autostart.json'),
+      'autostart': readJsonMap(autostartFile(ctx)),
     };
     if (_receipts.length > 30) _receipts.remove(_receipts.keys.first);
     return id;
@@ -386,9 +386,9 @@ class PresetUndo {
     saveWorkspaces(
       ctx,
       Map<String, dynamic>.from(s['workspaces'] as Map),
-      approveAutostart: false,
+      revokeEdited: false,
     );
-    writeJson('${ctx.paths.state}/autostart.json', s['autostart']);
+    writeJson(autostartFile(ctx), s['autostart']);
     writeJson(ctx.paths.file('presets.json'), s['presets']);
     final assignments = s['assignments'];
     if (assignments is Map) {
@@ -455,23 +455,9 @@ Future<Map<String, dynamic>> autostartPresets(Ctx ctx) async {
     return {'status': 'already_started'};
   }
   chmodPath(marker, 384);
-  final path = '${ctx.paths.state}/autostart.json';
-  final stat = File(path).statSync();
-  if (stat.type != FileSystemEntityType.file ||
-      stat.mode & 63 != 0 ||
-      Posix.instance.ownerOf(path, follow: false) != Posix.instance.uid) {
-    return {'status': 'unsafe_snapshot'};
-  }
-  final bytes = Posix.instance.readRegular(path, 1024 * 1024, follow: false);
-  Object? snapshot;
-  try {
-    snapshot = bytes == null ? null : jsonDecode(utf8.decode(bytes));
-  } on FormatException {
-    snapshot = null;
-  }
-  final approved =
-      cleanWorkspaceState({'workspaceLayouts': snapshot})['workspaceLayouts']
-          as Map;
+  // Only the approved copies start, and only where the flag is still on.
+  final approved = readApprovedLayouts(ctx);
+  if (approved == null) return {'status': 'unsafe_snapshot'};
   final current = loadWorkspaces(ctx)['workspaceLayouts'] as Map;
   final layouts = {
     for (final e in approved.entries)

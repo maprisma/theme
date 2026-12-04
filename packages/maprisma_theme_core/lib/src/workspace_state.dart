@@ -231,7 +231,7 @@ bool undoWorkspaces(Ctx ctx) {
   }
   dropWorkspaceSnapshot(ctx);
   if (data is! Map || data['workspaces'] is! Map) return false;
-  saveWorkspaces(ctx, cleanWorkspaceState(data['workspaces']), approveAutostart: false);
+  saveWorkspaces(ctx, cleanWorkspaceState(data['workspaces']), revokeEdited: false);
   return true;
 }
 
@@ -263,26 +263,85 @@ String effectiveMode(Map s, int ws) {
 
 Map<String, dynamic> loadWorkspaces(Ctx ctx) =>
     cleanWorkspaceState(readJson(ctx.paths.file('workspaces.json')));
+
+/// The owner-only approved copies of the App Presets that start at login.
+String autostartFile(Ctx ctx) => '${ctx.paths.state}/autostart.json';
+
+/// The approved copies (cleaned layouts by workspace); null when the file is
+/// missing or not a private regular file of this account's (fail closed).
+Map? readApprovedLayouts(Ctx ctx) {
+  final path = autostartFile(ctx);
+  final stat = File(path).statSync();
+  if (stat.type != FileSystemEntityType.file ||
+      stat.mode & 63 != 0 ||
+      Posix.instance.ownerOf(path, follow: false) != Posix.instance.uid) {
+    return null;
+  }
+  final bytes = Posix.instance.readRegular(path, 1024 * 1024, follow: false);
+  Object? snapshot;
+  try {
+    snapshot = bytes == null ? null : jsonDecode(utf8.decode(bytes));
+  } on FormatException {
+    snapshot = null;
+  }
+  return cleanWorkspaceState({'workspaceLayouts': snapshot})['workspaceLayouts'] as Map;
+}
+
+/// Whether [layout] starts at login as shown: its autostart flag is on and
+/// [approved] (its approved copy) holds exactly the same, non-empty apps.
+bool layoutApproved(Object? layout, Object? approved) {
+  if (layout is! Map || layout['autostart'] != true || approved is! Map) return false;
+  final apps = layout['apps'];
+  return apps is List && apps.isNotEmpty && jsonEncode(apps) == jsonEncode(approved['apps']);
+}
+
+/// [layouts] (workspaceLayouts) for a UI: each with `autostartApproved`, true
+/// only where the flag is backed by a matching approved copy. Not stored.
+Map<String, dynamic> layoutsWithApproval(Ctx ctx, Map layouts) {
+  final approved = readApprovedLayouts(ctx) ?? const {};
+  return {
+    for (final e in layouts.entries)
+      '${e.key}': {
+        ...(e.value as Map).cast<String, dynamic>(),
+        'autostartApproved': layoutApproved(e.value, approved[e.key]),
+      },
+  };
+}
+
+/// Records [apps] as the approved copy of [ws]'s App Preset. Call only under
+/// [autoLocked], after checking that [apps] is what the user was shown and
+/// what workspaces.json holds now.
+void approveAutostartLayout(Ctx ctx, int ws, List<String> apps) {
+  final approved = readJsonMap(autostartFile(ctx));
+  approved['$ws'] = {'autostart': true, 'apps': List<String>.of(apps)};
+  writeJson(autostartFile(ctx), approved);
+}
+
+/// Writes workspaces.json. Never approves an App Preset for autostart (only
+/// apppresets.autostart does, for the layout the user was shown). A layout
+/// whose apps changed loses its autostart flag ([revokeEdited]; Undo restores
+/// as it was), and an approved copy stays only while its flag is on and its
+/// apps match the layout.
 void saveWorkspaces(
   Ctx ctx,
   Map<String, dynamic> state, {
-  bool approveAutostart = true,
+  bool revokeEdited = true,
 }) {
   final clean = cleanWorkspaceState(state);
-  final previous = loadWorkspaces(ctx)['workspaceLayouts'] as Map;
-  writeJson(ctx.paths.file('workspaces.json'), clean);
-  if (approveAutostart) {
-    final approved = readJsonMap('${ctx.paths.state}/autostart.json');
-    final layouts = clean['workspaceLayouts'] as Map;
-    approved.removeWhere((ws, _) => layouts[ws]?['autostart'] != true);
+  final layouts = clean['workspaceLayouts'] as Map;
+  if (revokeEdited) {
+    final previous = loadWorkspaces(ctx)['workspaceLayouts'] as Map;
     for (final e in layouts.entries) {
-      if (e.value['autostart'] == true &&
-          jsonEncode(previous[e.key]) != jsonEncode(e.value)) {
-        approved[e.key as String] = e.value;
+      final old = previous[e.key];
+      if (old is! Map || jsonEncode(old['apps']) != jsonEncode(e.value['apps'])) {
+        e.value['autostart'] = false;
       }
     }
-    writeJson('${ctx.paths.state}/autostart.json', approved);
   }
+  writeJson(ctx.paths.file('workspaces.json'), clean);
+  final approved = readJsonMap(autostartFile(ctx));
+  approved.removeWhere((ws, v) => !layoutApproved(layouts[ws], v));
+  writeJson(autostartFile(ctx), approved);
   ctx.automationChanged();
 }
 

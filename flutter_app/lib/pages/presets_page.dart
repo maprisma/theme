@@ -311,6 +311,22 @@ class _PresetsPageState extends State<PresetsPage> {
   }
 
   List<String> appsOf(int ws) => ((layouts['$ws'] as Map?)?['apps'] as List? ?? const []).cast<String>();
+
+  /// Autostart as it is: on only where the core reports a matching approved
+  /// copy (`autostartApproved`); a core without the field: its raw flag.
+  bool autostartOf(int ws) {
+    final layout = layouts['$ws'] as Map?;
+    if (layout == null) return false;
+    return layout.containsKey('autostartApproved') ? layout['autostartApproved'] == true : layout['autostart'] == true;
+  }
+
+  /// Turns autostart on for the apps shown (the core approves exactly those,
+  /// or refuses when they changed meanwhile) or off; reloads after a refusal.
+  Future<void> setAutostart(int ws, bool on) async {
+    final result = await perform('apppresets.autostart', {'workspace': ws, 'enabled': on, if (on) 'apps': appsOf(ws)},
+        on ? trf("Autostart on for Workspace {0}", [ws]) : trf("Autostart off for Workspace {0}", [ws]));
+    if (result == null && mounted && !busy) await reload();
+  }
   Map colorsOf(int ws) {
     final c = look(ws)['colors'];
     return c is Map && c.isNotEmpty ? c : app!.colors;
@@ -327,7 +343,7 @@ class _PresetsPageState extends State<PresetsPage> {
       final apps = appsOf(ws);
       if (!layouts.containsKey('$ws')) return tr("No App Preset");
       var text = apps.isEmpty ? tr("App Preset") : (apps.length == 1 ? trf('{0} app saved', [apps.length]) : trf('{0} apps saved', [apps.length]));
-      if ((layouts['$ws'] as Map?)?['autostart'] == true) text += tr(" · Autostart on");
+      if (autostartOf(ws)) text += tr(" · Autostart on");
       return text;
     }
     if (ws == 0) return trf("Default: {0}", [windows(limitOf(0))]);
@@ -1777,9 +1793,7 @@ class _PresetsPageState extends State<PresetsPage> {
               destructive: true),
           const SizedBox(height: 8),
           toggle(tr("Autostart on session startup"), tr("Automatically launch saved apps on startup"),
-              layout['autostart'] == true,
-              (v) => perform('apppresets.autostart', {'workspace': ws, 'enabled': v},
-                  v ? trf("Autostart on for Workspace {0}", [ws]) : trf("Autostart off for Workspace {0}", [ws]))),
+              autostartOf(ws), apps.isEmpty && !autostartOf(ws) ? null : (v) => setAutostart(ws, v)),
         ],
         hint(trf("Documents, window positions and sizes are not saved: {0} places the windows.", [app!.desktopName])),
       ]),

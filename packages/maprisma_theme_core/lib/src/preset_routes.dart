@@ -28,20 +28,40 @@ Map<String, Handler> presetRoutes(Ctx ctx) {
   }
 
   Future<Map<String, dynamic>> change(
-    void Function(Map<String, dynamic>) edit,
-  ) async {
+    void Function(Map<String, dynamic>) edit, {
+    bool locked = false,
+  }) async {
     final receipt = await undo.capture(ctx);
-    final s = loadWorkspaces(ctx);
-    edit(s);
-    // One step back for workspaces.undo, also from another process (the CLI).
-    snapshotWorkspaces(ctx);
-    saveWorkspaces(ctx, s);
+    void write() {
+      final s = loadWorkspaces(ctx);
+      edit(s);
+      // One step back for workspaces.undo, also from another process (the CLI).
+      snapshotWorkspaces(ctx);
+      saveWorkspaces(ctx, s);
+    }
+
+    // App Preset edits run under the automation lock (GUI, applet and CLI
+    // calls), as presets.apply/undo do: apppresets.autostart compares the
+    // shown apps and approves them under it.
+    if (locked) {
+      await autoLocked(ctx, () async => write());
+    } else {
+      write();
+    }
     return {'receipt': receipt};
+  }
+
+  /// workspaces.json as a UI shows it: each App Preset with
+  /// `autostartApproved` (on only with a matching approved copy).
+  Map<String, dynamic> shownWorkspaces() {
+    final s = loadWorkspaces(ctx);
+    s['workspaceLayouts'] = layoutsWithApproval(ctx, s['workspaceLayouts'] as Map);
+    return s;
   }
 
   return {
     'workspaces.get': (_) async => {
-      'state': loadWorkspaces(ctx),
+      'state': shownWorkspaces(),
       'desktop': await ctx.desktop.wm(['workspaces']),
     },
     'workspaces.set': (p) => change((s) {
@@ -315,11 +335,11 @@ Map<String, Handler> presetRoutes(Ctx ctx) {
         final apps = layout['apps'] as List;
         if (apps.length >= 64) throw RouteError('limit', tr("Too many apps"));
         apps.add(id);
-      });
+      }, locked: true);
     },
-    'apppresets.list': (_) async => {
-      'layouts': loadWorkspaces(ctx)['workspaceLayouts'],
-      'autoMoveOnRestore': loadWorkspaces(ctx)['autoMoveOnRestore'],
+    'apppresets.list': (_) async {
+      final s = shownWorkspaces();
+      return {'layouts': s['workspaceLayouts'], 'autoMoveOnRestore': s['autoMoveOnRestore']};
     },
     'apppresets.save': (p) async {
       final ws = workspace(p);
@@ -331,7 +351,7 @@ Map<String, Handler> presetRoutes(Ctx ctx) {
           .toList();
       return change((s) {
         s['workspaceLayouts']['$ws'] = {'apps': apps, 'autostart': false};
-      });
+      }, locked: true);
     },
     'apppresets.remove': (p) => change((s) {
       final ws = '${workspace(p)}';
@@ -342,15 +362,43 @@ Map<String, Handler> presetRoutes(Ctx ctx) {
       } else {
         (s['workspaceLayouts'] as Map).remove(ws);
       }
-    }),
+    }, locked: true),
     'apppresets.remove_all': (_) => change((s) {
       (s['workspaceLayouts'] as Map).clear();
-    }),
-    'apppresets.autostart': (p) => change((s) {
-      final layout = s['workspaceLayouts']['${workspace(p)}'];
-      if (layout is! Map) throw RouteError('not_found', tr("Save apps first"));
-      layout['autostart'] = boolParam(p, 'enabled');
-    }),
+    }, locked: true),
+    /// {workspace, enabled, apps}: `apps` is the App Preset the user was
+    /// shown (required to turn autostart on). Under the automation lock the
+    /// saved apps must still be exactly those, else nothing is approved
+    /// (`stale_layout`: reload and show them again).
+    'apppresets.autostart': (p) async {
+      final ws = workspace(p);
+      final enabled = boolParam(p, 'enabled');
+      final shown = p['apps'];
+      if (enabled && (shown is! List || shown.any((a) => a is! String))) {
+        throw RouteError('bad_params', 'apps');
+      }
+      final receipt = await undo.capture(ctx);
+      await autoLocked(ctx, () async {
+        final s = loadWorkspaces(ctx);
+        final layout = s['workspaceLayouts']['$ws'];
+        if (layout is! Map) throw RouteError('not_found', tr("Save apps first"));
+        final apps = (layout['apps'] as List).cast<String>();
+        if (enabled) {
+          if (apps.isEmpty) throw RouteError('not_found', tr("Save apps first"));
+          if (jsonEncode(apps) != jsonEncode(shown)) {
+            throw RouteError(
+              'stale_layout',
+              trf("Saved apps for Workspace {0} changed. Review them again before enabling autostart.", [ws]),
+            );
+          }
+        }
+        layout['autostart'] = enabled;
+        snapshotWorkspaces(ctx);
+        saveWorkspaces(ctx, s);
+        if (enabled) approveAutostartLayout(ctx, ws, apps);
+      });
+      return {'receipt': receipt};
+    },
     'apppresets.restore': (p) async {
       final receipt = await undo.capture(ctx);
       final result = await restoreApps(

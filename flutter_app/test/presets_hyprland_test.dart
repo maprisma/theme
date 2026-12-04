@@ -110,6 +110,40 @@ void main() {
 
   Map<String, dynamic> stored() => readJsonMap(core.ctx.paths.file('workspaces.json'));
 
+  testWidgets('App Presets: autostart shows the approved state and approves the shown apps', (tester) async {
+    final wsJsonPath = core.ctx.paths.file('workspaces.json');
+    final initial = readJsonMap(wsJsonPath);
+    // Flag on without an approved copy (written behind the core's back): shown off.
+    initial['workspaceLayouts'] = {
+      '3': {'autostart': true, 'apps': ['only-one.desktop']},
+    };
+    writeJson(wsJsonPath, initial);
+
+    await open(tester);
+    await tapVisible(tester, find.text('App Presets'));
+    await tapVisible(tester, find.text('Workspace 3'));
+    expect(find.textContaining('· Autostart on'), findsNothing);
+    Finder autostartFinder() => find.descendant(
+        of: find.ancestor(of: find.text('Autostart on session startup'), matching: find.byType(Row)).first,
+        matching: find.byType(Switch));
+    expect(tester.widget<Switch>(autostartFinder()).value, isFalse);
+
+    // Turning it on approves exactly the apps shown. Tapped in real async: the core takes
+    // its file lock, whose queue is shared by the isolate (no call left in a fake clock).
+    await tester.ensureVisible(autostartFinder());
+    await tester.pump();
+    await tester.runAsync(() async {
+      await tester.tap(autostartFinder());
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+    });
+    await settle(tester);
+    Map approved() => readJsonMap('${core.ctx.paths.state}/autostart.json');
+    expect(approved()['3']['apps'], ['only-one.desktop']);
+    expect(tester.widget<Switch>(autostartFinder()).value, isTrue);
+    expect(find.textContaining('· Autostart on'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Hyprland: 9 preset tiles, compatibility dimming, selection, undo, unlimited summary', (tester) async {
     await open(tester);
 
