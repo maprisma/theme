@@ -155,10 +155,10 @@ class _AskPageState extends State<AskPage> {
 
   void _release([String? keep]) => app.call('ask.release', {'keep': ?keep}).then((_) {}, onError: (_) {});
 
-  Future<void> _load() async {
+  Future<Object?> _load() async {
     try {
       final r = await app.call('ask.helpers');
-      if (!mounted) return;
+      if (!mounted) return null;
       setState(() {
         helpers = [for (final h in r['helpers'] as List) Map<String, dynamic>.from(h as Map)];
         final ids = ready.map((h) => h['id']).toSet();
@@ -169,8 +169,10 @@ class _AskPageState extends State<AskPage> {
         unavailable = r['unavailable'] is String ? r['unavailable'] as String : null;
         loaded = true;
       });
+      return null;
     } catch (e) {
       if (mounted) setState(() => loaded = true);
+      return e;
     }
   }
 
@@ -200,8 +202,14 @@ class _AskPageState extends State<AskPage> {
   bool get _isAuto => choice == _auto;
 
   /// Another helper (or automatic): it is the choice of every Maprisma app from now on.
-  void _chooseHelper(String? picked) {
+  Future<void> _chooseHelper(String? picked) async {
     if (picked == null || picked == choice) return;
+    final saved = await app.run('ask.choose', {'helper': picked}, tr("Could not save the setting"));
+    if (!mounted) return;
+    if (saved == null) {
+      await _load();
+      return;
+    }
     final id = picked == _auto ? resolveSharedHelper(_auto, [for (final h in ready) h['id'] as String]) : picked;
     if (id != helper) {
       _askGen++;
@@ -213,7 +221,6 @@ class _AskPageState extends State<AskPage> {
       choice = picked;
       unavailable = null;
     });
-    app.run('ask.choose', {'helper': picked}, tr("Could not save the setting")).ignore();
   }
 
   // --- suggestions ----------------------------------------------------------------------
@@ -429,11 +436,26 @@ class _AskPageState extends State<AskPage> {
 
   Future<void> _ask({_Card? parent, String? words}) async {
     if (asking || _tidy(words ?? request.text).isEmpty) return;
-    await _load(); // the shared helper choice again: another Maprisma app may have changed it
+    final before = chosen;
+    final beforeId = before?['id'];
+    final beforeDestination = before == null ? null : askDestinationText(before);
+    final err = await _load(); // the shared helper choice again: another Maprisma app may have changed it
     if (!mounted) return;
+    if (err != null) {
+      setState(() => status = trf("No answer: {0}", [_why(err)]));
+      return;
+    }
     final h = chosen;
     final text = _tidy(words ?? request.text);
-    if (asking || h == null || text.isEmpty) return;
+    if (asking || text.isEmpty) return;
+    if (h == null) {
+      setState(() => status = unavailable ?? _noHelper);
+      return;
+    }
+    if (beforeId == null || h['id'] != beforeId || askDestinationText(h) != beforeDestination) {
+      setState(() => status = tr("The AI helper or its destination changed. Click again to send to the shown destination."));
+      return;
+    }
     final mine = ++_askGen;
     setState(() {
       asking = true;

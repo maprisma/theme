@@ -65,6 +65,48 @@ void main() {
     expect(readSharedHelper(file), sharedHelperUnreadable, reason: 'a dangling link is not a missing file');
   });
 
+  test('read (strict): path lookup errors (EACCES, ENOTDIR, ELOOP) fail closed instead of looking missing', () {
+    final cfg = p.join(dir.path, 'cfg');
+    final paths = Paths.fromEnvironment({'HOME': dir.path, 'XDG_CONFIG_HOME': cfg}, share: dir.path);
+    final settings = paths.sharedAiSettings;
+    expect(readSharedHelper(settings), isNull);
+    expect(readSharedObjectPath(settings), isEmpty);
+    expect(sharedFileBroken(paths), isFalse);
+
+    // EACCES: unsearchable parent directory
+    File(settings)
+      ..parent.createSync(recursive: true)
+      ..writeAsStringSync('{"helper": "claude"}');
+    Process.runSync('chmod', ['000', p.dirname(settings)]);
+    try {
+      expect(readSharedHelper(settings), sharedHelperUnreadable, reason: 'EACCES must fail closed');
+      expect(effectiveSharedHelper(settings, 'codex'), sharedHelperUnreadable, reason: 'EACCES must not fall back to legacy');
+      expect(readSharedObjectPath(settings), isNull, reason: 'EACCES must not look like missing {}');
+      expect(sharedFileBroken(paths), isTrue);
+    } finally {
+      Process.runSync('chmod', ['700', p.dirname(settings)]);
+    }
+
+    // ENOTDIR: ancestor is a regular file
+    Directory(p.dirname(settings)).deleteSync(recursive: true);
+    File(p.dirname(settings)).writeAsStringSync('not a directory');
+    expect(readSharedHelper(settings), sharedHelperUnreadable, reason: 'ENOTDIR must fail closed');
+    expect(effectiveSharedHelper(settings, 'codex'), sharedHelperUnreadable, reason: 'ENOTDIR must not fall back to legacy');
+    expect(readSharedObjectPath(settings), isNull);
+    expect(sharedFileBroken(paths), isTrue);
+    File(p.dirname(settings)).deleteSync();
+
+    // ELOOP: symlink loop in ancestor
+    final loopA = p.join(dir.path, 'loop-a');
+    final loopB = p.join(dir.path, 'loop-b');
+    Link(loopA).createSync(loopB);
+    Link(loopB).createSync(loopA);
+    final loopSettings = p.join(loopA, 'settings.json');
+    expect(readSharedHelper(loopSettings), sharedHelperUnreadable, reason: 'ELOOP must fail closed');
+    expect(effectiveSharedHelper(loopSettings, 'codex'), sharedHelperUnreadable, reason: 'ELOOP must not fall back to legacy');
+    expect(readSharedObjectPath(loopSettings), isNull);
+  });
+
   test('migration: the old own choice counts only while the shared file is absent', () {
     expect(effectiveSharedHelper(file, 'codex'), 'codex');
     expect(effectiveSharedHelper(file, null), 'auto');

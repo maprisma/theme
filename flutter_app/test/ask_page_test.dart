@@ -7,6 +7,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maprisma_theme/app.dart';
 import 'package:maprisma_theme/pages/ask_page.dart';
+import 'package:maprisma_theme/pages/wallhaven_page.dart';
 import 'package:maprisma_theme_core/maprisma_theme_core.dart';
 
 import 'page_shots.dart';
@@ -455,4 +456,241 @@ void main() {
       expect(voice.args.last, 'dictate --events --release --app-id com.maprisma.Theme');
     });
   }
+
+  testWidgets('AskPage aborts send if helper or destination changed before click, then sends on confirmation', (tester) async {
+    tester.view.physicalSize = const Size(1300, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    var activeHelper = 'pi:gemma';
+    var port = 8080;
+    String? unavail;
+    final asked = <Map<String, dynamic>>[];
+    Future<Map<String, dynamic>> call(String m, [Map<String, dynamic> p = const {}]) async {
+      if (m == 'ask.helpers') {
+        final real = await core.call(m, p);
+        return {
+          ...real,
+          'helpers': [
+            {
+              'id': 'pi:gemma',
+              'name': 'pi · gemma',
+              'installed': true,
+              'signed_in': true,
+              'local': false,
+              'model_server': true,
+              'destination': 'pi · gemma through the model server “llama” at 127.0.0.1:$port',
+              'login': '',
+            },
+            {
+              'id': 'claude',
+              'name': 'Claude Code',
+              'installed': true,
+              'signed_in': true,
+              'local': false,
+              'destination': 'Claude Code',
+              'login': '',
+            },
+          ],
+          'chosen': unavail == null ? activeHelper : null,
+          'choice': unavail == null ? activeHelper : 'grok',
+          'unavailable': unavail,
+        };
+      }
+      if (m == 'ask.run') {
+        asked.add(p);
+        return {'summary': 'Done', 'candidates': <Map>[]};
+      }
+      if (m == 'import.omarchy_list') return {'themes': <Map>[]};
+      return core.call(m, p);
+    }
+
+    await core.call('settings.set', {'key': 'ask_ai', 'value': true});
+    await tester.runAsync(() async {
+      await tester.pumpWidget(MaprismaThemeApp(call: call));
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    });
+    final state = tester.state<MaprismaThemeAppState>(find.byType(MaprismaThemeApp));
+    state.navigator.currentState!.push(MaterialPageRoute<void>(builder: (_) => const AskPage()));
+    await settle(tester);
+    expect(find.textContaining('127.0.0.1:8080'), findsOneWidget);
+
+    // 1. Same helper id, model server address changes in models.json while page is open.
+    port = 9090;
+    await tester.enterText(find.byType(TextField).first, 'calm dark theme');
+    await tester.tap(find.text('Ask'));
+    await settle(tester);
+    expect(asked, isEmpty, reason: 'must not send when destination address changed');
+    expect(find.textContaining('127.0.0.1:9090'), findsOneWidget);
+    expect(find.textContaining('changed'), findsOneWidget);
+
+    // Confirming on next click sends to the shown destination.
+    await tester.tap(find.text('Ask'));
+    await settle(tester);
+    expect(asked.length, 1);
+    expect(asked.single['helper'], 'pi:gemma');
+
+    // 2. Shared helper id changes in another Maprisma app while page is open.
+    activeHelper = 'claude';
+    await tester.tap(find.text('Ask'));
+    await settle(tester);
+    expect(asked.length, 1, reason: 'must not send when helper id changed');
+    expect(find.textContaining('Sends to Claude Code.'), findsOneWidget);
+
+    // Confirming on next click sends to Claude Code.
+    await tester.tap(find.text('Ask'));
+    await settle(tester);
+    expect(asked.length, 2);
+    expect(asked.last['helper'], 'claude');
+
+    // 3. Helper becomes unavailable before click: aborts send and shows unavailable state.
+    unavail = 'Grok is not available';
+    await tester.tap(find.text('Ask'));
+    await settle(tester);
+    expect(asked.length, 2);
+    expect(find.byKey(const ValueKey('ask-destination')), findsNothing);
+    expect(find.text('Grok is not available'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('AskPage helper menu does not optimistically clear unreadable settings when ask.choose fails', (tester) async {
+    tester.view.physicalSize = const Size(1300, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const unreadableMsg = 'The AI settings of Maprisma Settings can’t be read (~/.config/maprisma-ai/settings.json): nothing is asked until they can.';
+    var chooseCalls = 0;
+    Future<Map<String, dynamic>> call(String m, [Map<String, dynamic> p = const {}]) async {
+      if (m == 'ask.helpers') {
+        final real = await core.call(m, p);
+        return {
+          ...real,
+          'helpers': [
+            {'id': 'claude', 'name': 'Claude Code', 'installed': true, 'signed_in': true, 'local': false, 'destination': 'Claude Code', 'login': ''},
+          ],
+          'choice': sharedHelperUnreadable,
+          'chosen': null,
+          'unavailable': unreadableMsg,
+        };
+      }
+      if (m == 'ask.choose') {
+        chooseCalls++;
+        throw StateError('Shared AI settings cannot be read');
+      }
+      if (m == 'import.omarchy_list') return {'themes': <Map>[]};
+      return core.call(m, p);
+    }
+
+    await core.call('settings.set', {'key': 'ask_ai', 'value': true});
+    await tester.runAsync(() async {
+      await tester.pumpWidget(MaprismaThemeApp(call: call));
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    });
+    final state = tester.state<MaprismaThemeAppState>(find.byType(MaprismaThemeApp));
+    state.navigator.currentState!.push(MaterialPageRoute<void>(builder: (_) => const AskPage()));
+    await settle(tester);
+    expect(find.text(unreadableMsg), findsOneWidget);
+    expect(find.byKey(const ValueKey('ask-destination')), findsNothing);
+
+    await tester.tap(find.text(unreadableMsg));
+    await settle(tester);
+    await tester.tap(find.text('Claude Code').last, warnIfMissed: false);
+    await settle(tester);
+    expect(chooseCalls, 1, reason: 'picking Claude Code must attempt ask.choose');
+    expect(find.text(unreadableMsg), findsOneWidget, reason: 'unreadable state must remain when ask.choose fails');
+    expect(find.byKey(const ValueKey('ask-destination')), findsNothing, reason: 'must not optimistically show Sends to Claude Code');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('WallhavenPage clears stale helper when unavailable and verifies destination before askAi and moreFromWeb', (tester) async {
+    tester.view.physicalSize = const Size(1300, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    var enabled = true;
+    var activeHelper = 'claude';
+    var claudeDest = 'Claude Code';
+    String? unavail;
+    final wallCalls = <Map<String, dynamic>>[];
+    final png = File('${root.path}/web-pic.png')
+      ..writeAsBytesSync(base64Decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='));
+    Future<Map<String, dynamic>> call(String m, [Map<String, dynamic> p = const {}]) async {
+      if (m == 'ask.helpers') {
+        final real = await core.call(m, p);
+        return {
+          ...real,
+          'enabled': enabled,
+          'web': true,
+          'helpers': [
+            {'id': 'claude', 'name': 'Claude Code', 'installed': true, 'signed_in': true, 'local': false, 'web': true, 'destination': claudeDest, 'login': ''},
+            {'id': 'codex', 'name': 'Codex', 'installed': true, 'signed_in': true, 'local': false, 'web': true, 'destination': 'Codex', 'login': ''},
+          ],
+          'choice': unavail == null ? activeHelper : sharedHelperUnreadable,
+          'chosen': enabled && unavail == null ? activeHelper : null,
+          'unavailable': unavail,
+        };
+      }
+      if (m == 'ask.wallpapers') {
+        wallCalls.add(p);
+        final n = wallCalls.length;
+        return {
+          'summary': 'Found $n',
+          'queries': <String>[],
+          'images': [
+            {'url': 'https://img.example.com/pic$n.png', 'page': 'https://img.example.com/p$n', 'title': 'Pic $n'},
+          ],
+        };
+      }
+      if (m == 'webimg.get') return {'path': png.path};
+      if (m == 'ask.rules') return {'level': 'review', 'actions': <String, bool>{}, 'sources': <String, bool>{}, 'folders': <String, bool>{}, 'broken': false};
+      return core.call(m, p);
+    }
+
+    await core.call('settings.set', {'key': 'ask_ai', 'value': true});
+    await tester.runAsync(() async {
+      await tester.pumpWidget(MaprismaThemeApp(call: call));
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    });
+    final state = tester.state<MaprismaThemeAppState>(find.byType(MaprismaThemeApp));
+    state.navigator.currentState!.push(MaterialPageRoute<void>(
+        builder: (_) => const WallhavenPage(slug: 'nord', themeName: 'Nord', current: true, askAi: true)));
+    await settle(tester);
+    expect(find.byKey(const ValueKey('wallhaven-destination')), findsOneWidget);
+    expect(find.textContaining('Sends to Claude Code.'), findsOneWidget);
+
+    // 1. Helper changes before clicking Ask -> aborts send and displays Codex.
+    activeHelper = 'codex';
+    await tester.enterText(find.byType(TextField).at(1), 'misty forest');
+    await tester.tap(find.text('Ask'));
+    await settle(tester);
+    expect(wallCalls, isEmpty, reason: 'askAi must abort when helper changed');
+    expect(find.textContaining('Sends to Codex.'), findsOneWidget);
+
+    // Clicking Ask again confirms and sends to Codex (with web pictures so Next triggers moreFromWeb).
+    await tester.tap(find.text('Ask'));
+    await settle(tester);
+    expect(wallCalls.length, 1);
+    expect(wallCalls.single['helper'], 'codex');
+
+    // 2. Helper changes before clicking Next (moreFromWeb) -> reloads ask.helpers, updates UI, aborts send.
+    activeHelper = 'claude';
+    claudeDest = 'Claude Code (new)';
+    await tester.ensureVisible(find.text('Next 10'));
+    await tester.tap(find.text('Next 10'));
+    await settle(tester);
+    expect(wallCalls.length, 1, reason: 'moreFromWeb must reload ask.helpers and abort when helper changed');
+    expect(find.textContaining('Sends to Claude Code (new).'), findsOneWidget);
+
+    // Clicking Next again confirms and sends to Claude Code.
+    await tester.tap(find.text('Next 10'));
+    await settle(tester);
+    expect(wallCalls.length, 2);
+    expect(wallCalls.last['helper'], 'claude');
+
+    // 3. settings.json becomes unreadable before clicking Next -> loadHelper clears aiHelper & destination line.
+    unavail = 'The AI settings of Maprisma Settings can’t be read';
+    await tester.tap(find.text('Next 10'));
+    await settle(tester);
+    expect(wallCalls.length, 2, reason: 'must not send when helper became unavailable');
+    expect(find.byKey(const ValueKey('wallhaven-destination')), findsNothing, reason: 'stale helper destination must be cleared');
+    expect(find.byKey(const ValueKey('wallpaper-helper')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }

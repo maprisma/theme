@@ -86,6 +86,7 @@ class _WallhavenPageState extends State<WallhavenPage> {
   Map? aiHelper;
   /// The helper chosen for every Maprisma app (Maprisma Settings → AI): "auto" or an id.
   String aiChoice = 'auto';
+  String? aiUnavailable;
   bool asking = false;
 
   /// Each Ask (and Next's web ask) belongs to this number; a new search, another
@@ -144,28 +145,37 @@ class _WallhavenPageState extends State<WallhavenPage> {
 
   /// The shared helper choice, read again on open and before each Ask ([focus]: the Ask field
   /// gets the focus when the page opened for Ask AI).
-  Future<void> loadHelper({bool focus = true}) async {
+  Future<Object?> loadHelper({bool focus = true}) async {
     Map<String, dynamic>? r;
     try {
       r = await app.call('ask.helpers');
-    } catch (_) {
-      return;
+    } catch (e) {
+      return e;
     }
-    if (!mounted || r['enabled'] != true) return;
+    if (!mounted) return null;
+    final enabled = r['enabled'] == true;
     final chosen = r['chosen'];
     final ready = [for (final h in (r['helpers'] as List?) ?? const []) if (h is Map && h['signed_in'] == true) h];
     // The helper the core resolved: the chosen one only while it is ready (never another one),
     // automatic the first ready one in Automatic's order (maprisma-kit's).
-    final h = ready.where((h) => h['id'] == chosen).firstOrNull;
-    if (h == null) return;
+    final h = enabled ? ready.where((h) => h['id'] == chosen).firstOrNull : null;
+    final unavail = !enabled
+        ? tr("Ask AI is off")
+        : r['unavailable'] is String
+            ? r['unavailable'] as String
+            : null;
     setState(() {
       aiReady = ready;
       aiWebAllowed = r!['web'] != false;
       aiChoice = r['choice'] is String ? r['choice'] as String : 'auto';
-      aiWeb = h['web'] == true && aiWebAllowed;
+      aiWeb = h != null && h['web'] == true && aiWebAllowed;
       aiHelper = h;
+      aiUnavailable = h == null ? unavail : null;
     });
-    if (focus && widget.askAi) WidgetsBinding.instance.addPostFrameCallback((_) => aiFocus.requestFocus());
+    if (h != null && focus && widget.askAi) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => aiFocus.requestFocus());
+    }
+    return null;
   }
 
   /// Automatic: chosen so (a chosen helper that is not ready is never replaced by another one).
@@ -175,9 +185,18 @@ class _WallhavenPageState extends State<WallhavenPage> {
   /// its way stays), and every Maprisma app uses it too (the shared choice).
   Future<void> chooseHelper(String id) async {
     if (id == aiChoice) return;
+    final saved = await app.run('ask.choose', {'helper': id}, tr("Could not save the setting"));
+    if (!mounted) return;
+    if (saved == null) {
+      await loadHelper(focus: false);
+      return;
+    }
     final pick = id == 'auto' ? resolveSharedHelper('auto', [for (final h in aiReady) h['id'] as String]) : id;
     final h = aiReady.where((h) => h['id'] == pick).firstOrNull;
-    if (h == null) return;
+    if (h == null) {
+      await loadHelper(focus: false);
+      return;
+    }
     setState(() {
       if (h['id'] != aiHelper?['id']) {
         dropAsk(); // the old helper's answer is not this helper's
@@ -185,8 +204,8 @@ class _WallhavenPageState extends State<WallhavenPage> {
       }
       aiHelper = h;
       aiChoice = id;
+      aiUnavailable = null;
     });
-    await app.run('ask.choose', {'helper': id}, tr("Could not save the setting"));
     app.changed();
   }
 
@@ -222,12 +241,36 @@ class _WallhavenPageState extends State<WallhavenPage> {
     );
   }
 
+  /// Reloads the shared helper choice before sending; returns the helper only when both its id
+  /// and displayed destination still match what was shown on screen. Otherwise updates the UI
+  /// and aborts the send so the user confirms on the next click.
+  Future<Map?> _verifiedHelper() async {
+    final before = aiHelper;
+    final beforeId = before?['id'];
+    final beforeDestination = before == null ? null : askDestinationText(before);
+    final err = await loadHelper(focus: false);
+    if (!mounted) return null;
+    if (err != null) {
+      setState(() => status = trf("Ask AI failed: {0}", [failText(err)]));
+      return null;
+    }
+    final current = aiHelper;
+    if (current == null) {
+      setState(() => status = aiUnavailable ?? tr("No helper ready"));
+      return null;
+    }
+    if (beforeId == null || current['id'] != beforeId || askDestinationText(current) != beforeDestination) {
+      setState(() => status = tr("The AI helper or its destination changed. Click again to send to the shown destination."));
+      return null;
+    }
+    return current;
+  }
+
   Future<void> askAi() async {
     if (aiField.text.trim().isEmpty || asking) return;
-    await loadHelper(focus: false); // the shared helper choice again: another app may have changed it
+    final helper = await _verifiedHelper();
     if (!mounted) return;
     final words = aiField.text.trim();
-    final helper = aiHelper;
     if (words.isEmpty || helper == null || asking) return;
     final mine = ++askGen;
     setState(() {
@@ -405,7 +448,9 @@ class _WallhavenPageState extends State<WallhavenPage> {
   }
 
   Future<void> moreFromWeb() async {
-    final helper = aiHelper!;
+    if (asking || lastRequest.isEmpty) return;
+    final helper = await _verifiedHelper();
+    if (!mounted || helper == null || asking || lastRequest.isEmpty) return;
     final mine = ++askGen;
     setState(() {
       asking = true;

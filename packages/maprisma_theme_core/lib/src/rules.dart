@@ -78,10 +78,9 @@ final _id = RegExp(r'^[a-z][a-z0-9_.]{0,63}$');
 })
 readAskAiRules(Paths paths) {
   // An existing file that can't be read, or an ask_ai that isn't an object: restrictive.
+  // readSharedObject uses a single atomic open ({} only on ENOENT, null on any error/refusal).
   final whole = readSharedObject(paths);
-  if (whole == null &&
-      FileSystemEntity.typeSync(paths.sharedAiSettings, followLinks: false) !=
-          FileSystemEntityType.notFound) {
+  if (whole == null) {
     return (
       level: 'answers',
       actions: {},
@@ -90,8 +89,8 @@ readAskAiRules(Paths paths) {
       broken: true,
     );
   }
-  final raw = whole?['ask_ai'];
-  if (whole == null || !whole.containsKey('ask_ai')) {
+  final raw = whole['ask_ai'];
+  if (!whole.containsKey('ask_ai')) {
     return (
       level: 'review',
       actions: {},

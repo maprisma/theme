@@ -447,4 +447,25 @@ void main(List<String> args) {
     );
     expect(victim.readAsStringSync(), 'untouched');
   });
+
+  test('unsearchable or non-directory shared settings ancestor fails closed', () {
+    rules({'level': 'review'});
+    expect(askAiAllowed(e.paths, 'theme.apply'), isTrue);
+    final parent = File(e.paths.sharedAiSettings).parent;
+    Process.runSync('chmod', ['000', parent.path]);
+    try {
+      final r = readAskAiRules(e.paths);
+      expect(r.level, 'answers');
+      expect(r.broken, isTrue);
+      expect(askAiAllowed(e.paths, 'theme.apply'), isFalse);
+    } finally {
+      Process.runSync('chmod', ['700', parent.path]);
+    }
+    parent.deleteSync(recursive: true);
+    File(parent.path).writeAsStringSync('not a dir');
+    final r = readAskAiRules(e.paths);
+    expect(r.level, 'answers');
+    expect(r.broken, isTrue);
+    expect(askAiAllowed(e.paths, 'theme.apply'), isFalse);
+  });
 }
