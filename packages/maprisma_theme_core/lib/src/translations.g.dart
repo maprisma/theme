@@ -1465,7 +1465,14 @@ const translationCatalogs = <String, Map<String, String>>{
     "animated WebP is not supported": "animated WebP is not supported",
     "Nothing added: drop local image files (JPG, PNG, WebP, HEIC).": "Nothing added: drop local image files (JPG, PNG, WebP, HEIC).",
     "not a supported image (JPG, PNG, WebP)": "not a supported image (JPG, PNG, WebP)",
-    "{0} is not available": "{0} is not available"
+    "{0} is not available": "{0} is not available",
+    "Your model server ({0}) through pi.": "Your model server ({0}) through pi.",
+    "Ollama can forward a question to a cloud model, and an AI agent can switch to an online one, so Maprisma Theme does not promise that it stays on this PC.": "Ollama can forward a question to a cloud model, and an AI agent can switch to an online one, so Maprisma Theme does not promise that it stays on this PC.",
+    "Ollama is not running": "Ollama is not running",
+    "Asks your model server through {0}.": "Asks your model server through {0}.",
+    "Enter asks.": "Enter asks.",
+    "Find or make a theme from a few words with a coding agent on this computer (Claude Code, Codex, pi or Hermes; pi and Hermes also with your own model server), only when you click Ask. Each Ask sends your words with the names and main colors of your installed themes, the omarchy.org theme names and your installed font names; nothing else.": "Find or make a theme from a few words with a coding agent on this computer (Claude Code, Codex, pi or Hermes; pi and Hermes also with your own model server), only when you click Ask. Each Ask sends your words with the names and main colors of your installed themes, the omarchy.org theme names and your installed font names; nothing else.",
+    "Maprisma sets up AI for you: online agents and their providers, and model servers such as llama.cpp or Ollama, connected on one map. Every agent it sets up can answer here too.": "Maprisma sets up AI for you: online agents and their providers, and model servers such as llama.cpp or Ollama, connected on one map. Every agent it sets up can answer here too."
   },
   "de": {
     "A key that applies this theme from anywhere": "Eine Taste, die dieses Theme von überall anwendet",
@@ -2932,7 +2939,14 @@ const translationCatalogs = <String, Map<String, String>>{
     "animated WebP is not supported": "animierte WebP-Bilder werden nicht unterstützt",
     "Nothing added: drop local image files (JPG, PNG, WebP, HEIC).": "Nichts hinzugefügt: Lokale Bilddateien ablegen (JPG, PNG, WebP, HEIC).",
     "not a supported image (JPG, PNG, WebP)": "kein unterstütztes Bild (JPG, PNG, WebP)",
-    "{0} is not available": "{0} ist nicht verfügbar"
+    "{0} is not available": "{0} ist nicht verfügbar",
+    "Your model server ({0}) through pi.": "Dein Modellserver ({0}) über pi.",
+    "Ollama can forward a question to a cloud model, and an AI agent can switch to an online one, so Maprisma Theme does not promise that it stays on this PC.": "Ollama kann eine Frage an ein Cloud-Modell weiterleiten, und ein KI-Agent kann auf ein Online-Modell wechseln, daher verspricht Maprisma Theme nicht, dass sie auf diesem PC bleibt.",
+    "Ollama is not running": "Ollama läuft nicht",
+    "Asks your model server through {0}.": "Fragt deinen Modellserver über {0}.",
+    "Enter asks.": "Enter fragt.",
+    "Find or make a theme from a few words with a coding agent on this computer (Claude Code, Codex, pi or Hermes; pi and Hermes also with your own model server), only when you click Ask. Each Ask sends your words with the names and main colors of your installed themes, the omarchy.org theme names and your installed font names; nothing else.": "Finde oder erstelle ein Theme aus wenigen Worten mit einem Coding-Agenten auf diesem Computer (Claude Code, Codex, pi oder Hermes; pi und Hermes auch mit deinem eigenen Modellserver), nur wenn du auf Fragen klickst. Jede Frage sendet deine Worte mit den Namen und Hauptfarben deiner installierten Themes, den Theme-Namen von omarchy.org und den Namen deiner installierten Schriften; sonst nichts.",
+    "Maprisma sets up AI for you: online agents and their providers, and model servers such as llama.cpp or Ollama, connected on one map. Every agent it sets up can answer here too.": "Maprisma richtet KI für dich ein: Online-Agenten und ihre Anbieter sowie Modellserver wie llama.cpp oder Ollama, verbunden auf einer Karte. Jeder eingerichtete Agent kann auch hier antworten."
   },
   "fr": {
     "A key that applies this theme from anywhere": "Une touche qui applique ce thème de partout",
@@ -4399,7 +4413,14 @@ const translationCatalogs = <String, Map<String, String>>{
     "animated WebP is not supported": "les WebP animés ne sont pas pris en charge",
     "Nothing added: drop local image files (JPG, PNG, WebP, HEIC).": "Rien ajouté : déposez des images locales (JPG, PNG, WebP, HEIC).",
     "not a supported image (JPG, PNG, WebP)": "image non prise en charge (JPG, PNG, WebP)",
-    "{0} is not available": "{0} n’est pas disponible"
+    "{0} is not available": "{0} n’est pas disponible",
+    "Your model server ({0}) through pi.": "Votre serveur de modèles ({0}) via pi.",
+    "Ollama can forward a question to a cloud model, and an AI agent can switch to an online one, so Maprisma Theme does not promise that it stays on this PC.": "Ollama peut transmettre une question à un modèle cloud, et un agent IA peut passer à un modèle en ligne : Maprisma Theme ne promet donc pas qu’elle reste sur ce PC.",
+    "Ollama is not running": "Ollama n’est pas lancé",
+    "Asks your model server through {0}.": "Interroge votre serveur de modèles via {0}.",
+    "Enter asks.": "Entrée pour demander.",
+    "Find or make a theme from a few words with a coding agent on this computer (Claude Code, Codex, pi or Hermes; pi and Hermes also with your own model server), only when you click Ask. Each Ask sends your words with the names and main colors of your installed themes, the omarchy.org theme names and your installed font names; nothing else.": "Trouvez ou créez un thème à partir de quelques mots avec un agent de code sur cet ordinateur (Claude Code, Codex, pi ou Hermes ; pi et Hermes aussi avec votre propre serveur de modèles), uniquement quand vous cliquez sur Demander. Chaque demande envoie vos mots avec les noms et les couleurs principales de vos thèmes installés, les noms des thèmes d’omarchy.org et les noms de vos polices installées ; rien d’autre.",
+    "Maprisma sets up AI for you: online agents and their providers, and model servers such as llama.cpp or Ollama, connected on one map. Every agent it sets up can answer here too.": "Maprisma configure l’IA pour vous : agents en ligne et leurs fournisseurs, et serveurs de modèles comme llama.cpp ou Ollama, reliés sur une seule carte. Chaque agent qu’il configure peut aussi répondre ici."
   },
   "es": {
     "A key that applies this theme from anywhere": "Una tecla que aplica este tema desde cualquier lugar",
@@ -5866,7 +5887,14 @@ const translationCatalogs = <String, Map<String, String>>{
     "animated WebP is not supported": "los WebP animados no son compatibles",
     "Nothing added: drop local image files (JPG, PNG, WebP, HEIC).": "Nada añadido: suelta imágenes locales (JPG, PNG, WebP, HEIC).",
     "not a supported image (JPG, PNG, WebP)": "no es una imagen compatible (JPG, PNG, WebP)",
-    "{0} is not available": "{0} no está disponible"
+    "{0} is not available": "{0} no está disponible",
+    "Your model server ({0}) through pi.": "Tu servidor de modelos ({0}) a través de pi.",
+    "Ollama can forward a question to a cloud model, and an AI agent can switch to an online one, so Maprisma Theme does not promise that it stays on this PC.": "Ollama puede reenviar una pregunta a un modelo en la nube, y un agente de IA puede cambiar a uno en línea, así que Maprisma Theme no promete que se quede en este PC.",
+    "Ollama is not running": "Ollama no está en ejecución",
+    "Asks your model server through {0}.": "Pregunta a tu servidor de modelos a través de {0}.",
+    "Enter asks.": "Intro pregunta.",
+    "Find or make a theme from a few words with a coding agent on this computer (Claude Code, Codex, pi or Hermes; pi and Hermes also with your own model server), only when you click Ask. Each Ask sends your words with the names and main colors of your installed themes, the omarchy.org theme names and your installed font names; nothing else.": "Encuentra o crea un tema con pocas palabras con un agente de código en este equipo (Claude Code, Codex, pi o Hermes; pi y Hermes también con tu propio servidor de modelos), solo cuando pulsas Preguntar. Cada pregunta envía tus palabras con los nombres y colores principales de tus temas instalados, los nombres de temas de omarchy.org y los nombres de tus fuentes instaladas; nada más.",
+    "Maprisma sets up AI for you: online agents and their providers, and model servers such as llama.cpp or Ollama, connected on one map. Every agent it sets up can answer here too.": "Maprisma configura la IA por ti: agentes en línea y sus proveedores, y servidores de modelos como llama.cpp u Ollama, conectados en un solo mapa. Cada agente que configura también puede responder aquí."
   },
   "it": {
     "A key that applies this theme from anywhere": "Un tasto che applica questo tema ovunque",
@@ -7333,7 +7361,14 @@ const translationCatalogs = <String, Map<String, String>>{
     "animated WebP is not supported": "i WebP animati non sono supportati",
     "Nothing added: drop local image files (JPG, PNG, WebP, HEIC).": "Niente aggiunto: trascina immagini locali (JPG, PNG, WebP, HEIC).",
     "not a supported image (JPG, PNG, WebP)": "immagine non supportata (JPG, PNG, WebP)",
-    "{0} is not available": "{0} non è disponibile"
+    "{0} is not available": "{0} non è disponibile",
+    "Your model server ({0}) through pi.": "Il tuo server di modelli ({0}) tramite pi.",
+    "Ollama can forward a question to a cloud model, and an AI agent can switch to an online one, so Maprisma Theme does not promise that it stays on this PC.": "Ollama può inoltrare una domanda a un modello cloud e un agente IA può passare a uno online, quindi Maprisma Theme non promette che resti su questo PC.",
+    "Ollama is not running": "Ollama non è in esecuzione",
+    "Asks your model server through {0}.": "Chiede al tuo server di modelli tramite {0}.",
+    "Enter asks.": "Invio chiede.",
+    "Find or make a theme from a few words with a coding agent on this computer (Claude Code, Codex, pi or Hermes; pi and Hermes also with your own model server), only when you click Ask. Each Ask sends your words with the names and main colors of your installed themes, the omarchy.org theme names and your installed font names; nothing else.": "Trova o crea un tema da poche parole con un agente di programmazione su questo computer (Claude Code, Codex, pi o Hermes; pi e Hermes anche con il tuo server di modelli), solo quando fai clic su Chiedi. Ogni richiesta invia le tue parole con i nomi e i colori principali dei temi installati, i nomi dei temi di omarchy.org e i nomi dei caratteri installati; nient’altro.",
+    "Maprisma sets up AI for you: online agents and their providers, and model servers such as llama.cpp or Ollama, connected on one map. Every agent it sets up can answer here too.": "Maprisma configura l’IA per te: agenti online e i loro provider, e server di modelli come llama.cpp o Ollama, collegati su un’unica mappa. Ogni agente che configura può rispondere anche qui."
   },
   "pt": {
     "A key that applies this theme from anywhere": "Uma tecla que aplica este tema de qualquer lugar",
@@ -8800,7 +8835,14 @@ const translationCatalogs = <String, Map<String, String>>{
     "animated WebP is not supported": "WebP animado não é suportado",
     "Nothing added: drop local image files (JPG, PNG, WebP, HEIC).": "Nada adicionado: largue imagens locais (JPG, PNG, WebP, HEIC).",
     "not a supported image (JPG, PNG, WebP)": "não é uma imagem suportada (JPG, PNG, WebP)",
-    "{0} is not available": "{0} não está disponível"
+    "{0} is not available": "{0} não está disponível",
+    "Your model server ({0}) through pi.": "O seu servidor de modelos ({0}) através do pi.",
+    "Ollama can forward a question to a cloud model, and an AI agent can switch to an online one, so Maprisma Theme does not promise that it stays on this PC.": "O Ollama pode encaminhar uma pergunta para um modelo na nuvem, e um agente de IA pode mudar para um online, por isso o Maprisma Theme não promete que ela fique neste PC.",
+    "Ollama is not running": "O Ollama não está em execução",
+    "Asks your model server through {0}.": "Pergunta ao seu servidor de modelos através de {0}.",
+    "Enter asks.": "Enter pergunta.",
+    "Find or make a theme from a few words with a coding agent on this computer (Claude Code, Codex, pi or Hermes; pi and Hermes also with your own model server), only when you click Ask. Each Ask sends your words with the names and main colors of your installed themes, the omarchy.org theme names and your installed font names; nothing else.": "Encontre ou crie um tema a partir de poucas palavras com um agente de programação neste computador (Claude Code, Codex, pi ou Hermes; pi e Hermes também com o seu próprio servidor de modelos), só quando clica em Perguntar. Cada pergunta envia as suas palavras com os nomes e as cores principais dos temas instalados, os nomes dos temas de omarchy.org e os nomes das fontes instaladas; mais nada.",
+    "Maprisma sets up AI for you: online agents and their providers, and model servers such as llama.cpp or Ollama, connected on one map. Every agent it sets up can answer here too.": "O Maprisma configura a IA por si: agentes online e os seus fornecedores, e servidores de modelos como llama.cpp ou Ollama, ligados num só mapa. Cada agente que configura também pode responder aqui."
   },
   "nl": {
     "A key that applies this theme from anywhere": "Een toets die dit thema overal toepast",
@@ -10267,7 +10309,14 @@ const translationCatalogs = <String, Map<String, String>>{
     "animated WebP is not supported": "geanimeerde WebP wordt niet ondersteund",
     "Nothing added: drop local image files (JPG, PNG, WebP, HEIC).": "Niets toegevoegd: sleep lokale afbeeldingen hierheen (JPG, PNG, WebP, HEIC).",
     "not a supported image (JPG, PNG, WebP)": "geen ondersteunde afbeelding (JPG, PNG, WebP)",
-    "{0} is not available": "{0} is niet beschikbaar"
+    "{0} is not available": "{0} is niet beschikbaar",
+    "Your model server ({0}) through pi.": "Je modelserver ({0}) via pi.",
+    "Ollama can forward a question to a cloud model, and an AI agent can switch to an online one, so Maprisma Theme does not promise that it stays on this PC.": "Ollama kan een vraag doorsturen naar een cloudmodel en een AI-agent kan overschakelen naar een online model, dus Maprisma Theme belooft niet dat de vraag op deze pc blijft.",
+    "Ollama is not running": "Ollama draait niet",
+    "Asks your model server through {0}.": "Vraagt je modelserver via {0}.",
+    "Enter asks.": "Enter vraagt.",
+    "Find or make a theme from a few words with a coding agent on this computer (Claude Code, Codex, pi or Hermes; pi and Hermes also with your own model server), only when you click Ask. Each Ask sends your words with the names and main colors of your installed themes, the omarchy.org theme names and your installed font names; nothing else.": "Vind of maak een thema uit een paar woorden met een codeeragent op deze computer (Claude Code, Codex, pi of Hermes; pi en Hermes ook met je eigen modelserver), alleen als je op Vragen klikt. Elke vraag stuurt je woorden mee met de namen en hoofdkleuren van je geïnstalleerde thema's, de themanamen van omarchy.org en de namen van je geïnstalleerde lettertypen; verder niets.",
+    "Maprisma sets up AI for you: online agents and their providers, and model servers such as llama.cpp or Ollama, connected on one map. Every agent it sets up can answer here too.": "Maprisma richt AI voor je in: online agents en hun aanbieders, en modelservers zoals llama.cpp of Ollama, verbonden op één kaart. Elke agent die het inricht kan hier ook antwoorden."
   },
   "pl": {
     "A key that applies this theme from anywhere": "Klawisz, który stosuje ten motyw z dowolnego miejsca",
@@ -11734,6 +11783,13 @@ const translationCatalogs = <String, Map<String, String>>{
     "animated WebP is not supported": "animowane WebP nie są obsługiwane",
     "Nothing added: drop local image files (JPG, PNG, WebP, HEIC).": "Nic nie dodano: upuść lokalne obrazy (JPG, PNG, WebP, HEIC).",
     "not a supported image (JPG, PNG, WebP)": "nieobsługiwany obraz (JPG, PNG, WebP)",
-    "{0} is not available": "{0} jest niedostępny"
+    "{0} is not available": "{0} jest niedostępny",
+    "Your model server ({0}) through pi.": "Twój serwer modeli ({0}) przez pi.",
+    "Ollama can forward a question to a cloud model, and an AI agent can switch to an online one, so Maprisma Theme does not promise that it stays on this PC.": "Ollama może przekazać pytanie do modelu w chmurze, a agent AI może przełączyć się na model online, więc Maprisma Theme nie obiecuje, że pytanie zostanie na tym komputerze.",
+    "Ollama is not running": "Ollama nie działa",
+    "Asks your model server through {0}.": "Pyta Twój serwer modeli przez {0}.",
+    "Enter asks.": "Enter pyta.",
+    "Find or make a theme from a few words with a coding agent on this computer (Claude Code, Codex, pi or Hermes; pi and Hermes also with your own model server), only when you click Ask. Each Ask sends your words with the names and main colors of your installed themes, the omarchy.org theme names and your installed font names; nothing else.": "Znajdź lub utwórz motyw z kilku słów za pomocą agenta programistycznego na tym komputerze (Claude Code, Codex, pi lub Hermes; pi i Hermes także z własnym serwerem modeli), tylko gdy klikniesz Zapytaj. Każde zapytanie wysyła Twoje słowa wraz z nazwami i głównymi kolorami zainstalowanych motywów, nazwami motywów z omarchy.org i nazwami zainstalowanych czcionek; nic więcej.",
+    "Maprisma sets up AI for you: online agents and their providers, and model servers such as llama.cpp or Ollama, connected on one map. Every agent it sets up can answer here too.": "Maprisma konfiguruje AI za Ciebie: agentów online i ich dostawców oraz serwery modeli, takie jak llama.cpp lub Ollama, połączone na jednej mapie. Każdy skonfigurowany agent może też odpowiadać tutaj."
   }
 };

@@ -770,5 +770,12 @@
   "animated WebP is not supported": "los WebP animados no son compatibles",
   "Nothing added: drop local image files (JPG, PNG, WebP, HEIC).": "Nada añadido: suelta imágenes locales (JPG, PNG, WebP, HEIC).",
   "not a supported image (JPG, PNG, WebP)": "no es una imagen compatible (JPG, PNG, WebP)",
-  "{0} is not available": "{0} no está disponible"
+  "{0} is not available": "{0} no está disponible",
+  "Your model server ({0}) through pi.": "Tu servidor de modelos ({0}) a través de pi.",
+  "Ollama can forward a question to a cloud model, and an AI agent can switch to an online one, so Maprisma Theme does not promise that it stays on this PC.": "Ollama puede reenviar una pregunta a un modelo en la nube, y un agente de IA puede cambiar a uno en línea, así que Maprisma Theme no promete que se quede en este PC.",
+  "Ollama is not running": "Ollama no está en ejecución",
+  "Asks your model server through {0}.": "Pregunta a tu servidor de modelos a través de {0}.",
+  "Enter asks.": "Intro pregunta.",
+  "Find or make a theme from a few words with a coding agent on this computer (Claude Code, Codex, pi or Hermes; pi and Hermes also with your own model server), only when you click Ask. Each Ask sends your words with the names and main colors of your installed themes, the omarchy.org theme names and your installed font names; nothing else.": "Encuentra o crea un tema con pocas palabras con un agente de código en este equipo (Claude Code, Codex, pi o Hermes; pi y Hermes también con tu propio servidor de modelos), solo cuando pulsas Preguntar. Cada pregunta envía tus palabras con los nombres y colores principales de tus temas instalados, los nombres de temas de omarchy.org y los nombres de tus fuentes instaladas; nada más.",
+  "Maprisma sets up AI for you: online agents and their providers, and model servers such as llama.cpp or Ollama, connected on one map. Every agent it sets up can answer here too.": "Maprisma configura la IA por ti: agentes en línea y sus proveedores, y servidores de modelos como llama.cpp u Ollama, conectados en un solo mapa. Cada agente que configura también puede responder aquí."
 }

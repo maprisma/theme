@@ -376,8 +376,16 @@ void main() {
       File('$home/.pi/agent/settings.json').writeAsStringSync('{"defaultProvider": "llama", "defaultModel": "qwen3-8b"}');
       final h = await byId({'PATH': bin});
       expect(h['pi']!['name'], 'pi · qwen3-8b');
-      expect(h['pi']!['local'], isTrue);
+      // on a model server of this PC (ready without a sign-in), but never "local": an AI agent
+      expect(h['pi']!['local'], isFalse);
+      expect(h['pi']!['model_server'], isTrue);
       expect(h['pi']!['signed_in'], isTrue);
+      expect(h['pi:llama/gemma-3']!['local'], isFalse);
+      expect(h['pi:llama/gemma-3']!['model_server'], isTrue);
+      final note = h['pi:llama/gemma-3']!['note'] as String;
+      expect(note, contains('does not promise that it stays on this PC'));
+      expect(note, isNot(contains('nothing leaves')));
+      expect(note, isNot(contains('no tokens')));
       expect(h.containsKey('pi:llama/gemma-3'), isTrue);
       expect(h.containsKey('pi:llama/whisper-large'), isFalse);
       expect(h.keys.any((k) => k.contains('remote')), isFalse);
@@ -471,6 +479,30 @@ sleep 30
       final child = int.parse(File('$home/child').readAsStringSync().trim());
       await Future<void>.delayed(const Duration(milliseconds: 200));
       expect(Directory('/proc/$child').existsSync(), isFalse);
+    });
+
+    test('a model server that is down: an error ("Ollama is not running"), nothing started, the agent not run', () async {
+      // a loopback port nobody listens on
+      final probe = await ServerSocket.bind('127.0.0.1', 0);
+      final port = probe.port;
+      await probe.close();
+      _exe('$bin/pi', r'echo ran > "$HOME/pi-ran"');
+      _exe('$bin/systemctl', r'echo "$@" > "$HOME/systemctl-ran"');
+      Directory('$home/.pi/agent').createSync(recursive: true);
+      File('$home/.pi/agent/models.json').writeAsStringSync('''
+{"providers": {
+  "ollama": {"baseUrl": "http://127.0.0.1:$port/v1", "models": [{"id": "qwen3"}]},
+  "mine": {"baseUrl": "http://127.0.0.1:$port/v1", "models": [{"id": "gemma-3"}]}
+}}''');
+      final runner = AskRunner(home: home, environment: {'PATH': '$bin:/usr/bin:/bin'});
+      await expectLater(runner.run('pi:ollama/qwen3', 'x'),
+          throwsA(isA<AskError>().having((e) => e.message, 'message', 'Ollama is not running')));
+      await expectLater(runner.run('pi:mine/gemma-3', 'x'),
+          throwsA(isA<AskError>().having((e) => e.message, 'message', 'the local model server (mine) is not running')));
+      expect(serverDownMessage((provider: 'llama', model: 'm', host: '127.0.0.1', port: ollamaPort)), 'Ollama is not running');
+      expect(File('$home/systemctl-ran').existsSync(), isFalse, reason: 'no model service is started for an Ask');
+      expect(File('$home/pi-ran').existsSync(), isFalse);
+      expect(runner.busy, isFalse);
     });
 
     test('an answer over the cap is refused', () async {

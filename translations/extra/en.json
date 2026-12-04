@@ -770,5 +770,12 @@
   "animated WebP is not supported": "animated WebP is not supported",
   "Nothing added: drop local image files (JPG, PNG, WebP, HEIC).": "Nothing added: drop local image files (JPG, PNG, WebP, HEIC).",
   "not a supported image (JPG, PNG, WebP)": "not a supported image (JPG, PNG, WebP)",
-  "{0} is not available": "{0} is not available"
+  "{0} is not available": "{0} is not available",
+  "Your model server ({0}) through pi.": "Your model server ({0}) through pi.",
+  "Ollama can forward a question to a cloud model, and an AI agent can switch to an online one, so Maprisma Theme does not promise that it stays on this PC.": "Ollama can forward a question to a cloud model, and an AI agent can switch to an online one, so Maprisma Theme does not promise that it stays on this PC.",
+  "Ollama is not running": "Ollama is not running",
+  "Asks your model server through {0}.": "Asks your model server through {0}.",
+  "Enter asks.": "Enter asks.",
+  "Find or make a theme from a few words with a coding agent on this computer (Claude Code, Codex, pi or Hermes; pi and Hermes also with your own model server), only when you click Ask. Each Ask sends your words with the names and main colors of your installed themes, the omarchy.org theme names and your installed font names; nothing else.": "Find or make a theme from a few words with a coding agent on this computer (Claude Code, Codex, pi or Hermes; pi and Hermes also with your own model server), only when you click Ask. Each Ask sends your words with the names and main colors of your installed themes, the omarchy.org theme names and your installed font names; nothing else.",
+  "Maprisma sets up AI for you: online agents and their providers, and model servers such as llama.cpp or Ollama, connected on one map. Every agent it sets up can answer here too.": "Maprisma sets up AI for you: online agents and their providers, and model servers such as llama.cpp or Ollama, connected on one map. Every agent it sets up can answer here too."
 }

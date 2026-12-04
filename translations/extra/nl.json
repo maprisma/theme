@@ -770,5 +770,12 @@
   "animated WebP is not supported": "geanimeerde WebP wordt niet ondersteund",
   "Nothing added: drop local image files (JPG, PNG, WebP, HEIC).": "Niets toegevoegd: sleep lokale afbeeldingen hierheen (JPG, PNG, WebP, HEIC).",
   "not a supported image (JPG, PNG, WebP)": "geen ondersteunde afbeelding (JPG, PNG, WebP)",
-  "{0} is not available": "{0} is niet beschikbaar"
+  "{0} is not available": "{0} is niet beschikbaar",
+  "Your model server ({0}) through pi.": "Je modelserver ({0}) via pi.",
+  "Ollama can forward a question to a cloud model, and an AI agent can switch to an online one, so Maprisma Theme does not promise that it stays on this PC.": "Ollama kan een vraag doorsturen naar een cloudmodel en een AI-agent kan overschakelen naar een online model, dus Maprisma Theme belooft niet dat de vraag op deze pc blijft.",
+  "Ollama is not running": "Ollama draait niet",
+  "Asks your model server through {0}.": "Vraagt je modelserver via {0}.",
+  "Enter asks.": "Enter vraagt.",
+  "Find or make a theme from a few words with a coding agent on this computer (Claude Code, Codex, pi or Hermes; pi and Hermes also with your own model server), only when you click Ask. Each Ask sends your words with the names and main colors of your installed themes, the omarchy.org theme names and your installed font names; nothing else.": "Vind of maak een thema uit een paar woorden met een codeeragent op deze computer (Claude Code, Codex, pi of Hermes; pi en Hermes ook met je eigen modelserver), alleen als je op Vragen klikt. Elke vraag stuurt je woorden mee met de namen en hoofdkleuren van je geïnstalleerde thema's, de themanamen van omarchy.org en de namen van je geïnstalleerde lettertypen; verder niets.",
+  "Maprisma sets up AI for you: online agents and their providers, and model servers such as llama.cpp or Ollama, connected on one map. Every agent it sets up can answer here too.": "Maprisma richt AI voor je in: online agents en hun aanbieders, en modelservers zoals llama.cpp of Ollama, verbonden op één kaart. Elke agent die het inricht kan hier ook antwoorden."
 }

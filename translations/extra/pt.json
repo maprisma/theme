@@ -770,5 +770,12 @@
   "animated WebP is not supported": "WebP animado não é suportado",
   "Nothing added: drop local image files (JPG, PNG, WebP, HEIC).": "Nada adicionado: largue imagens locais (JPG, PNG, WebP, HEIC).",
   "not a supported image (JPG, PNG, WebP)": "não é uma imagem suportada (JPG, PNG, WebP)",
-  "{0} is not available": "{0} não está disponível"
+  "{0} is not available": "{0} não está disponível",
+  "Your model server ({0}) through pi.": "O seu servidor de modelos ({0}) através do pi.",
+  "Ollama can forward a question to a cloud model, and an AI agent can switch to an online one, so Maprisma Theme does not promise that it stays on this PC.": "O Ollama pode encaminhar uma pergunta para um modelo na nuvem, e um agente de IA pode mudar para um online, por isso o Maprisma Theme não promete que ela fique neste PC.",
+  "Ollama is not running": "O Ollama não está em execução",
+  "Asks your model server through {0}.": "Pergunta ao seu servidor de modelos através de {0}.",
+  "Enter asks.": "Enter pergunta.",
+  "Find or make a theme from a few words with a coding agent on this computer (Claude Code, Codex, pi or Hermes; pi and Hermes also with your own model server), only when you click Ask. Each Ask sends your words with the names and main colors of your installed themes, the omarchy.org theme names and your installed font names; nothing else.": "Encontre ou crie um tema a partir de poucas palavras com um agente de programação neste computador (Claude Code, Codex, pi ou Hermes; pi e Hermes também com o seu próprio servidor de modelos), só quando clica em Perguntar. Cada pergunta envia as suas palavras com os nomes e as cores principais dos temas instalados, os nomes dos temas de omarchy.org e os nomes das fontes instaladas; mais nada.",
+  "Maprisma sets up AI for you: online agents and their providers, and model servers such as llama.cpp or Ollama, connected on one map. Every agent it sets up can answer here too.": "O Maprisma configura a IA por si: agentes online e os seus fornecedores, e servidores de modelos como llama.cpp ou Ollama, ligados num só mapa. Cada agente que configura também pode responder aqui."
 }

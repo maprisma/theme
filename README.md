@@ -23,7 +23,7 @@ and uses the same theme format (Omarchy's `colors.toml`), so themes move freely 
   and saved combinations of theme, wallpaper and workspaces.
 - **Keyboard shortcuts** for themes and actions, a panel applet (COSMIC) or tray daemon (KDE, Hyprland).
 - **Ask AI** (off by default): describe what you want and get up to three themes to look at, from Claude Code,
-  Codex, pi or Hermes, a local model, or another installed coding agent of Maprisma's helpers list that can
+  Codex, pi or Hermes (also on your own model server), or another installed coding agent of Maprisma's helpers list that can
   answer a one-off question (Antigravity, Cursor, Copilot, Grok, Oh My Pi, OpenClaw …; one nobody has tried yet
   is marked "(untested)"). It runs only when you click Ask. Each helper runs in its own no-tools, read-only or
   plan mode (Claude Code without tools, pi and Oh My Pi with `--no-tools`, Antigravity in plan mode, Cursor in
@@ -36,10 +36,14 @@ and uses the same theme format (Omarchy's `colors.toml`), so themes move freely 
   downloaded only from public `https` addresses (every address the name resolves to is checked, curl is pinned
   to it with no proxy, no redirects, at most 50 MiB) into a private cache. Switch the setting off to keep Ask AI
   without web tools.
-  A **local model** (llama.cpp's `llama-server` on port 8080 or Ollama on 11434) is used only when its server is
-  the user's; when it is not running, Maprisma Theme starts its user unit (`systemctl --user start --no-block
-  llama-server.service` or `ollama.service`); a model an Ask loaded is unloaded again on request (through the
-  local ports only).
+  **pi or Hermes on your own model server** (a loopback provider such as llama.cpp's `llama-server` on port 8080
+  or Ollama on 11434) is used only when that server is the user's and already running: Maprisma Theme starts
+  nothing for an Ask, a server that is down is an error ("Ollama is not running"), and the question is sent once
+  (no retry). Such a helper is never called "on this PC" or "local": pi and Hermes are AI agents, and Ollama can
+  forward a question to a cloud model, so Maprisma Theme does not promise that it stays on this PC. Automatic
+  uses the order of every Maprisma app (llama-server / LM Studio, then Ollama, AI agents last); all of Maprisma
+  Theme's helpers are AI agents, so it is the helpers list's order. A model an Ask loaded is unloaded again on
+  request (through the local ports only).
 - **Wallpapers made on this computer** (only after you agree to the download): Z-Image Turbo through
   stable-diffusion.cpp (Vulkan). The setup downloads the latest `sd-cli` Linux Vulkan release zip from GitHub
   (`leejet/stable-diffusion.cpp`, checked against the SHA-256 digest GitHub lists, every entry checked before it

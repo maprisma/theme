@@ -770,5 +770,12 @@
   "animated WebP is not supported": "animowane WebP nie są obsługiwane",
   "Nothing added: drop local image files (JPG, PNG, WebP, HEIC).": "Nic nie dodano: upuść lokalne obrazy (JPG, PNG, WebP, HEIC).",
   "not a supported image (JPG, PNG, WebP)": "nieobsługiwany obraz (JPG, PNG, WebP)",
-  "{0} is not available": "{0} jest niedostępny"
+  "{0} is not available": "{0} jest niedostępny",
+  "Your model server ({0}) through pi.": "Twój serwer modeli ({0}) przez pi.",
+  "Ollama can forward a question to a cloud model, and an AI agent can switch to an online one, so Maprisma Theme does not promise that it stays on this PC.": "Ollama może przekazać pytanie do modelu w chmurze, a agent AI może przełączyć się na model online, więc Maprisma Theme nie obiecuje, że pytanie zostanie na tym komputerze.",
+  "Ollama is not running": "Ollama nie działa",
+  "Asks your model server through {0}.": "Pyta Twój serwer modeli przez {0}.",
+  "Enter asks.": "Enter pyta.",
+  "Find or make a theme from a few words with a coding agent on this computer (Claude Code, Codex, pi or Hermes; pi and Hermes also with your own model server), only when you click Ask. Each Ask sends your words with the names and main colors of your installed themes, the omarchy.org theme names and your installed font names; nothing else.": "Znajdź lub utwórz motyw z kilku słów za pomocą agenta programistycznego na tym komputerze (Claude Code, Codex, pi lub Hermes; pi i Hermes także z własnym serwerem modeli), tylko gdy klikniesz Zapytaj. Każde zapytanie wysyła Twoje słowa wraz z nazwami i głównymi kolorami zainstalowanych motywów, nazwami motywów z omarchy.org i nazwami zainstalowanych czcionek; nic więcej.",
+  "Maprisma sets up AI for you: online agents and their providers, and model servers such as llama.cpp or Ollama, connected on one map. Every agent it sets up can answer here too.": "Maprisma konfiguruje AI za Ciebie: agentów online i ich dostawców oraz serwery modeli, takie jak llama.cpp lub Ollama, połączone na jednej mapie. Każdy skonfigurowany agent może też odpowiadać tutaj."
 }

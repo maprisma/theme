@@ -36,10 +36,10 @@ List<String> get _examples => [
 ];
 const _maxPrompts = 12, _maxRequest = 600;
 String get _description =>
-    tr("Find or make a theme from a few words with a coding agent on this computer (Claude Code, Codex, pi or Hermes) or a local model, using your plan or tokens only when you click Ask; a local model uses none and nothing leaves the computer. Each Ask sends your words with the names and main colors of your installed themes, the omarchy.org theme names and your installed font names; nothing else.");
+    tr("Find or make a theme from a few words with a coding agent on this computer (Claude Code, Codex, pi or Hermes; pi and Hermes also with your own model server), only when you click Ask. Each Ask sends your words with the names and main colors of your installed themes, the omarchy.org theme names and your installed font names; nothing else.");
 String get _noHelper => tr("No helper ready: install a coding agent (Claude Code, Codex, Gemini CLI, pi, Hermes …) and sign in, or connect pi or Hermes to a local model.");
 String get _maprismaText =>
-    tr("Maprisma sets up AI for you: online agents and their providers, and local models with llama.cpp or Ollama, connected on one map. Every agent it sets up can answer here too.");
+    tr("Maprisma sets up AI for you: online agents and their providers, and model servers such as llama.cpp or Ollama, connected on one map. Every agent it sets up can answer here too.");
 const _paletteKeys = ['red', 'yellow', 'orange', 'green', 'cyan', 'blue', 'magenta', 'brown'];
 
 /// One result card's own state (wallpaper search, refine field).
@@ -193,7 +193,7 @@ class _AskPageState extends State<AskPage> {
   /// it on, so an answer still on its way never replaces the cards.
   int _askGen = 0;
 
-  /// The menu's value for automatic (the first ready local model server, else the first ready helper).
+  /// The menu's value for automatic (the first ready helper in Automatic's order, maprisma-kit's).
   static const _auto = 'auto';
 
   /// Whether automatic is chosen (a chosen helper that is not ready stays chosen: not available).
@@ -503,7 +503,7 @@ class _AskPageState extends State<AskPage> {
     }
   }
 
-  /// The core's reason (e.g. the local model server did not start), one line.
+  /// The core's reason (e.g. Ollama is not running), one line.
   static String _why(Object e) {
     var line = e is ServiceError
         ? (e.reason?.trim().isNotEmpty == true ? e.reason! : e.code.replaceAll('_', ' '))
@@ -1262,7 +1262,8 @@ class _AskPageState extends State<AskPage> {
   );
 
   /// A catalog entry nobody has tried with its agent yet is "(untested)".
-  static String _helperName(Map h) => '${h['name']}${h['local'] == true ? tr(" · on this PC") : ''}${h['verified'] == false ? tr(" (untested)") : ''}';
+  // No "on this PC" for any helper: all are AI agents (pi and Hermes on a model server too).
+  static String _helperName(Map h) => '${h['name']}${h['verified'] == false ? tr(" (untested)") : ''}';
 
   /// Helper: [name ▾] … [?]: the drop-down as wide as its name, the ? at the
   /// right edge (as the plugin's helper row).
@@ -1442,8 +1443,8 @@ class _AskPageState extends State<AskPage> {
                       Text(
                         h == null
                             ? _noHelper
-                            : h['local'] == true
-                            ? tr("On this PC: no tokens, nothing leaves it. Enter asks.")
+                            : h['model_server'] == true
+                            ? '${trf("Asks your model server through {0}.", [h['name']])} ${tr("Ollama can forward a question to a cloud model, and an AI agent can switch to an online one, so Maprisma Theme does not promise that it stays on this PC.")} ${tr("Enter asks.")}'
                             : trf("Uses your {0} plan or tokens, only when you click Ask. Enter asks.", [h['name']]),
                         style: hint,
                       ),

@@ -40,12 +40,12 @@ void main() {
       ('{"helper": ""}', 'auto'),
       ('{"helper": "-rf"}', 'auto'),
       ('{"helper": "has space"}', 'auto'),
-      ('{"helper": "${'a' * 162}"}', 'auto'),
+      ('{"helper": "${'a' * 261}"}', 'auto'),
       ('{"helper": "auto"}', 'auto'),
       ('{"helper": "claude"}', 'claude'),
       ('{"helper": "pi:ollama/qwen3:8b"}', 'pi:ollama/qwen3:8b'),
       ('{"helper": "x@y+z.1-2_3"}', 'x@y+z.1-2_3'),
-      ('{"helper": "${'a' * 161}"}', 'a' * 161),
+      ('{"helper": "${'a' * 260}"}', 'a' * 260),
     ]) {
       put(text);
       expect(readSharedHelper(file), want, reason: text);
@@ -75,23 +75,31 @@ void main() {
     expect(Directory(p.dirname(file)).statSync().mode & 511, 448);
     expect(Directory(p.dirname(file)).listSync().map((e) => p.basename(e.path)), unorderedEquals(['settings.json', 'settings.lock']),
         reason: 'no temporary file left');
-    for (final bad in ['', 'a b', '-x', '../x', 'a' * 162]) {
+    for (final bad in ['', 'a b', '-x', '../x', 'a' * 261]) {
       expect(() => writeSharedHelper(file, bad), throwsArgumentError, reason: bad);
     }
     expect(readSharedHelper(file), 'auto');
   });
 
-  test('resolve: a chosen helper only while ready (never another one); auto prefers a local server', () {
-    expect(resolveSharedHelper('auto', ['a', 'b']), 'a');
+  test('resolve (maprisma-kit 0.3.3): a chosen helper only while ready; auto local first, Ollama next, agents last', () {
+    expect(resolveSharedHelper('auto', ['a', 'b']), 'a', reason: 'agents only: the list order');
     expect(resolveSharedHelper('', ['a', 'b']), 'a');
     expect(resolveSharedHelper('b', ['a', 'b']), 'b');
     expect(resolveSharedHelper('gone', ['a', 'b']), isNull);
-    expect(resolveSharedHelper('ollama:qwen', ['claude', 'codex']), isNull, reason: 'a local model that is down: no cloud agent');
-    expect(resolveSharedHelper('auto', ['claude', 'lmstudio:x', 'ollama:y']), 'lmstudio:x');
+    expect(resolveSharedHelper('ollama:qwen', ['claude', 'codex']), isNull, reason: 'a chosen model that is down: no cloud agent');
+    expect(resolveSharedHelper('llama:m', ['ollama:y', 'claude']), isNull, reason: 'a chosen llama-server model that is down: not Ollama');
+    expect(resolveSharedHelper('auto', ['claude', 'ollama:y', 'lmstudio:x']), 'lmstudio:x');
+    expect(resolveSharedHelper('auto', ['claude', 'ollama:y']), 'ollama:y', reason: 'Ollama after llama-server / LM Studio, before agents');
+    expect(resolveSharedHelper('auto', ['pi:ollama/qwen3', 'claude']), 'pi:ollama/qwen3', reason: 'pi on a model server is an agent');
     expect(resolveSharedHelper('auto', []), isNull);
     expect(resolveSharedHelper('b', []), isNull);
     expect(isLocalServerHelperId('llama:m'), isTrue);
+    expect(isLocalServerHelperId('lmstudio:m'), isTrue);
+    expect(isLocalServerHelperId('ollama:m'), isFalse, reason: 'Ollama can forward to a cloud model');
+    expect(isOllamaServerHelperId('ollama:m'), isTrue);
     expect(isLocalServerHelperId('pi'), isFalse);
+    expect(isLocalServerHelperId('pi:llama/gemma-3'), isFalse, reason: 'an AI agent is never local');
+    expect(orderSharedHelperIds(['claude', 'ollama:y', 'pi', 'llama:m']), ['llama:m', 'ollama:y', 'claude', 'pi']);
   });
 
   group('routes', () {

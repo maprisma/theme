@@ -77,11 +77,17 @@ Map<String, Handler> askRoutes(Ctx ctx) {
       return {'opened': true};
     },
     'ask.helpers': (p) async {
-      final list = [for (final h in await states()) {...h, 'web': canSearchWeb(h['id'] as String)}];
+      // Automatic's order of every Maprisma app (maprisma-kit 0.3.3: llama-server / LM Studio,
+      // then Ollama, AI agents last). All of Maprisma Theme's helpers are AI agents (pi and Hermes
+      // on a model server too), so the list keeps the catalog's order and the menu, the shown
+      // helper and the pick below agree with it.
+      final list = [
+        for (final h in automaticSharedOrder(await states())) {...h, 'web': canSearchWeb(h['id'] as String)},
+      ];
       final ready = [for (final h in list) if (h['signed_in'] == true) h['id'] as String];
       // The helper chosen for every Maprisma app (Maprisma Settings → AI, read again on every
       // call) only while it is ready, else none and why (never another one); automatic: the
-      // first ready local model server, else the first ready one in the catalog's order.
+      // first ready one in that order.
       final choice = sharedChoice();
       final chosen = resolveSharedHelper(choice, ready);
       return {

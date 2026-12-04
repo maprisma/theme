@@ -644,7 +644,7 @@ class _SettingsPageState extends State<SettingsPage> {
               ? tr("Helpers: not available in this version")
               : ready.isEmpty
               ? tr("Helpers: none is installed and signed in")
-              : trf("Helpers: {0}", [ready.map((h) => '${h['name'] ?? h['id']}${h['local'] == true ? tr(" (on this PC)") : ''}${h['verified'] == false ? tr(" (untested)") : ''}').join(', ')]),
+              : trf("Helpers: {0}", [ready.map((h) => '${h['name'] ?? h['id']}${h['verified'] == false ? tr(" (untested)") : ''}').join(', ')]),
           style: hintStyle(context),
         ),
       ),

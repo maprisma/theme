@@ -9,25 +9,24 @@ import 'package:maprisma_core_kit/ai.dart' show sharedHelperAuto, validSharedHel
 
 import 'paths.dart';
 
+// The helper order and pick of every Maprisma app (maprisma-kit 0.3.3): only llama-server /
+// LM Studio ids (`llama:` / `lmstudio:`) are local, Ollama (`ollama:`) is a tier of its own and
+// never local, AI agents (pi and Hermes too, whatever model they run on) come last and are never
+// local; a chosen helper that is not ready resolves to null, never another one.
 export 'package:maprisma_core_kit/ai.dart'
-    show sharedAiSettingsFile, sharedHelperAuto, validSharedHelperId, writeSharedHelper;
+    show
+        automaticSharedOrder,
+        isLocalServerHelperId,
+        isOllamaServerHelperId,
+        orderSharedHelperIds,
+        resolveSharedHelper,
+        sharedAiSettingsFile,
+        sharedHelperAuto,
+        sharedHelperTier,
+        validSharedHelperId,
+        writeSharedHelper;
 
 const sharedAiDir = 'maprisma-ai';
-
-/// Whether [id] is a local model server talked to over loopback (llama-server, Ollama, LM Studio:
-/// `llama:` / `ollama:` / `lmstudio:`), as maprisma-kit 0.3.2 has it. An agent is never local.
-bool isLocalServerHelperId(String id) =>
-    id.startsWith('llama:') || id.startsWith('ollama:') || id.startsWith('lmstudio:');
-
-/// The helper to use for [choice] among the [ready] ids (catalog order), the rule of maprisma-kit
-/// 0.3.2 (the pinned kit's own one falls back to another ready helper): a chosen helper only while
-/// it is ready, else null (the app says it is not available), never another one, so a chosen
-/// local model that is down never hands the question to a cloud agent. "auto" (or empty): the
-/// first ready local model server, else the first ready helper; null when none is ready.
-String? resolveSharedHelper(String choice, List<String> ready) {
-  if (choice.isNotEmpty && choice != sharedHelperAuto) return ready.contains(choice) ? choice : null;
-  return ready.where(isLocalServerHelperId).firstOrNull ?? ready.firstOrNull;
-}
 
 /// Whether [choice] names one helper (not automatic).
 bool isChosenHelper(String choice) => choice.isNotEmpty && choice != sharedHelperAuto;

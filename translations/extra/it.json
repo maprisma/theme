@@ -770,5 +770,12 @@
   "animated WebP is not supported": "i WebP animati non sono supportati",
   "Nothing added: drop local image files (JPG, PNG, WebP, HEIC).": "Niente aggiunto: trascina immagini locali (JPG, PNG, WebP, HEIC).",
   "not a supported image (JPG, PNG, WebP)": "immagine non supportata (JPG, PNG, WebP)",
-  "{0} is not available": "{0} non è disponibile"
+  "{0} is not available": "{0} non è disponibile",
+  "Your model server ({0}) through pi.": "Il tuo server di modelli ({0}) tramite pi.",
+  "Ollama can forward a question to a cloud model, and an AI agent can switch to an online one, so Maprisma Theme does not promise that it stays on this PC.": "Ollama può inoltrare una domanda a un modello cloud e un agente IA può passare a uno online, quindi Maprisma Theme non promette che resti su questo PC.",
+  "Ollama is not running": "Ollama non è in esecuzione",
+  "Asks your model server through {0}.": "Chiede al tuo server di modelli tramite {0}.",
+  "Enter asks.": "Invio chiede.",
+  "Find or make a theme from a few words with a coding agent on this computer (Claude Code, Codex, pi or Hermes; pi and Hermes also with your own model server), only when you click Ask. Each Ask sends your words with the names and main colors of your installed themes, the omarchy.org theme names and your installed font names; nothing else.": "Trova o crea un tema da poche parole con un agente di programmazione su questo computer (Claude Code, Codex, pi o Hermes; pi e Hermes anche con il tuo server di modelli), solo quando fai clic su Chiedi. Ogni richiesta invia le tue parole con i nomi e i colori principali dei temi installati, i nomi dei temi di omarchy.org e i nomi dei caratteri installati; nient’altro.",
+  "Maprisma sets up AI for you: online agents and their providers, and model servers such as llama.cpp or Ollama, connected on one map. Every agent it sets up can answer here too.": "Maprisma configura l’IA per te: agenti online e i loro provider, e server di modelli come llama.cpp o Ollama, collegati su un’unica mappa. Ogni agente che configura può rispondere anche qui."
 }

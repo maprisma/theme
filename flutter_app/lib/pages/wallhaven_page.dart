@@ -155,7 +155,7 @@ class _WallhavenPageState extends State<WallhavenPage> {
     final chosen = r['chosen'];
     final ready = [for (final h in (r['helpers'] as List?) ?? const []) if (h is Map && h['signed_in'] == true) h];
     // The helper the core resolved: the chosen one only while it is ready (never another one),
-    // automatic the first ready local model server, else the first ready one.
+    // automatic the first ready one in Automatic's order (maprisma-kit's).
     final h = ready.where((h) => h['id'] == chosen).firstOrNull;
     if (h == null) return;
     setState(() {
@@ -190,7 +190,7 @@ class _WallhavenPageState extends State<WallhavenPage> {
     app.changed();
   }
 
-  static String helperName(Map h) => '${h['name']}${h['local'] == true ? tr(" · on this PC") : ''}';
+  static String helperName(Map h) => '${h['name']}';
 
   /// [name ▾] at the title's right, as the Ask AI page's helper choice.
   Widget helperChoice() {

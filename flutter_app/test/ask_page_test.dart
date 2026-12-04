@@ -57,7 +57,8 @@ void main() {
                 'name': 'pi · gemma-4-26B-A4B-it-UD-Q4_K_M',
                 'installed': true,
                 'signed_in': true,
-                'local': true,
+                'local': false,
+                'model_server': true,
                 'login': '',
               },
               {
@@ -192,8 +193,17 @@ void main() {
       await settle();
       expect(find.text('Helper:'), findsOneWidget);
       expect(find.text('A calm light theme for daytime'), findsOneWidget);
-      expect(find.text('pi · gemma-4-26B-A4B-it-UD-Q4_K_M · on this PC'), findsOneWidget);
-      expect(find.text('On this PC: no tokens, nothing leaves it. Enter asks.'), findsOneWidget);
+      // pi on a model server: an AI agent, never "on this PC" / "nothing leaves it" (Ollama can
+      // forward a question to a cloud model)
+      expect(find.text('pi · gemma-4-26B-A4B-it-UD-Q4_K_M'), findsOneWidget);
+      expect(find.textContaining(' · on this PC'), findsNothing);
+      expect(find.textContaining('On this PC:'), findsNothing);
+      expect(find.textContaining('nothing leaves'), findsNothing);
+      expect(
+          find.text('Asks your model server through pi · gemma-4-26B-A4B-it-UD-Q4_K_M. Ollama can forward a question to a cloud '
+              'model, and an AI agent can switch to an online one, so Maprisma Theme does not promise that it stays on this PC. '
+              'Enter asks.'),
+          findsOneWidget);
       // The suggestions: ✎ edits one in place, Save (or Enter) ends it.
       await tester.tap(find.byTooltip('Edit suggestion').first);
       await tester.pump();
