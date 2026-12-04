@@ -216,7 +216,7 @@ void main() {
     expect(states.containsKey('gemini'), isFalse, reason: 'installed, but no one-shot ask: not offered');
   });
 
-  test('ask.helpers: a saved helper that is unknown or no longer installed falls back to the first ready', () async {
+  test('ask.helpers: a saved helper that is unknown or no longer installed fails closed with unavailable', () async {
     final env = TestEnv.create();
     addTearDown(env.dispose);
     w.writeFile(p.join(env.paths.home, '.local/bin/copilot'), '#!/bin/sh\n', mode: '755');
@@ -228,7 +228,9 @@ void main() {
       final ready = [for (final x in list) if (x['signed_in'] == true) x['id']];
       expect(ready, containsAll(['cursor-agent', 'copilot']));
       expect(list.firstWhere((x) => x['id'] == 'cursor-agent')['verified'], isFalse);
-      expect(h['chosen'], saved == 'cursor-agent' || saved == 'copilot' ? saved : ready.first, reason: saved);
+      final installed = saved == 'cursor-agent' || saved == 'copilot';
+      expect(h['chosen'], installed ? saved : isNull, reason: saved);
+      expect(h['unavailable'], installed ? isNull : contains(saved), reason: saved);
     }
   });
 
