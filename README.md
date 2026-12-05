@@ -27,7 +27,8 @@ and uses the same theme format (Omarchy's `colors.toml`), so themes move freely 
   answer a one-off question (Antigravity, Cursor, Copilot, Grok, Oh My Pi, OpenClaw …; one nobody has tried yet
   is marked "(untested)"). It runs only when you click Ask. Each helper runs in its own no-tools, read-only or
   plan mode (Claude Code without tools, pi and Oh My Pi with `--no-tools`, Antigravity in plan mode, Cursor in
-  ask mode, Copilot with shell, write and web tools denied, Grok read-only); only Codex additionally runs in a
+  ask mode, Copilot with shell, file read and write, web and memory tools and its built-in MCP servers denied,
+  Grok read-only); only Codex additionally runs in a
   bubblewrap jail that shows it none of your files. With **Search the web for wallpapers** on, a helper's web
   search and fetch (now Claude Code) may be used to find up to three pictures per suggestion. It gets only your words, the installed themes' names and colors, the names of up to 300 omarchy.org catalog themes and your
   font names. **Ask AI for wallpapers** (on the wallpaper search page) sends your words and that theme's name
