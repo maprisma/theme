@@ -21,5 +21,5 @@ Future<void> main(List<String> args) async {
   } on Object {
     // the default size
   }
-  runApp(MaprismaThemeApp(call: backend.call, windowStyle: true));
+  runApp(MaprismaThemeApp(call: backend.call, windowStyle: true, startUpdater: true));
 }

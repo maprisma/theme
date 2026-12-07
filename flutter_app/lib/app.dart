@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:maprisma_ui/update.dart';
 import 'package:maprisma_ui/window.dart';
 import 'package:maprisma_ui/window_style.dart';
 
@@ -55,12 +56,20 @@ List<String> headerOrder(Object? saved) {
 const defaultWindowSize = Size(980, 700);
 
 class MaprismaThemeApp extends StatefulWidget {
-  const MaprismaThemeApp({super.key, required this.call, this.windowStyle = false});
+  const MaprismaThemeApp({
+    super.key,
+    required this.call,
+    this.windowStyle = false,
+    this.updater,
+    this.startUpdater = false,
+  });
   final CoreCall call;
 
   /// Settings › App windows (window_style.dart): follow ~/.config/maprisma/windows.json. Only
   /// the real app (main.dart) does; widget tests keep solid windows whatever the file says.
   final bool windowStyle;
+  final Updater? updater;
+  final bool startUpdater;
   @override
   State<MaprismaThemeApp> createState() => MaprismaThemeAppState();
 }
@@ -69,6 +78,8 @@ class MaprismaThemeAppState extends State<MaprismaThemeApp> with WidgetsBindingO
   final navigator = GlobalKey<NavigatorState>();
   final messenger = GlobalKey<ScaffoldMessengerState>();
   final shotKey = GlobalKey();
+  late final Updater updater;
+  late final bool _ownsUpdater;
   String desktopId = 'cosmic';
   String desktopName = 'COSMIC';
   String terminalName = 'COSMIC Terminal';
@@ -128,6 +139,20 @@ class MaprismaThemeAppState extends State<MaprismaThemeApp> with WidgetsBindingO
   @override
   void initState() {
     super.initState();
+    _ownsUpdater = widget.updater == null;
+    updater = widget.updater ??
+        Updater(
+          UpdateApp(
+            id: 'theme',
+            repo: 'maprisma/theme',
+            assetPrefix: 'Maprisma-Theme',
+            version: '0.8.9',
+          ),
+          language: currentLanguage,
+        );
+    if (widget.startUpdater) {
+      unawaited(updater.start());
+    }
     WidgetsBinding.instance.addObserver(this);
     // The saved size was given to the window before the first frame (main.dart).
     refreshLook().then((_) {
@@ -192,6 +217,7 @@ class MaprismaThemeAppState extends State<MaprismaThemeApp> with WidgetsBindingO
     _maxTimer?.cancel();
     _lookTimer?.cancel();
     _windowStyle?.dispose();
+    if (_ownsUpdater) updater.dispose();
     for (final s in _subs) {
       s.cancel();
     }
@@ -307,11 +333,11 @@ class MaprismaThemeAppState extends State<MaprismaThemeApp> with WidgetsBindingO
 
   /// Opens a page from the header, as the plugin's stack: from the list,
   /// never on top of another page.
-  void openPage(String name) {
+  void openPage(String name, {String? settingsSection}) {
     final nav = navigator.currentState;
     if (nav == null) return;
     final Widget page = switch (name) {
-      'settings' => const SettingsPage(),
+      'settings' => SettingsPage(initialSection: settingsSection),
       'info' => const InfoPage(),
       'presets' => const PresetsPage(),
       'ask' => const AskPage(),
@@ -426,10 +452,12 @@ class MaprismaThemeAppState extends State<MaprismaThemeApp> with WidgetsBindingO
           },
           child: RepaintBoundary(
             key: shotKey,
-            // An overlay of its own: the header's tooltips live outside the navigator.
-            child: Overlay(initialEntries: [
-              OverlayEntry(builder: (context) => _Card(child: child!)),
-            ]),
+            // A navigator + overlay of its own: header tooltips, update menu, and dialogs live outside the inner navigator.
+            child: Navigator(
+              observers: [_PopupOnlyObserver(_esc)],
+              pages: [_CardPage(child: _Card(child: child!))],
+              onDidRemovePage: (_) {},
+            ),
           ),
         )),
         home: const ThemesPage(),
@@ -455,6 +483,42 @@ class _TopObserver extends NavigatorObserver {
   void didRemove(Route route, Route? previousRoute) {
     if (route is! PopupRoute) _set(previousRoute);
   }
+}
+
+/// Forwards only popup/dialog routes (`!PageRoute`) from the outer header Navigator to [EscFallback]
+/// so dialogs and menus opened on it suppress window-close on Esc without affecting page stack depth.
+final class _PopupOnlyObserver extends NavigatorObserver {
+  _PopupOnlyObserver(this.esc);
+  final EscFallback esc;
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (route is! PageRoute) esc.didPush(route, previousRoute);
+  }
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (route is! PageRoute) esc.didPop(route, previousRoute);
+  }
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (route is! PageRoute) esc.didRemove(route, previousRoute);
+  }
+}
+
+/// Root page hosting [_Card] inside the outer header Navigator so header popups and dialogs work.
+final class _CardPage extends Page<void> {
+  const _CardPage({required this.child}) : super(key: const ValueKey('card-root'));
+  final Widget child;
+
+  @override
+  Route<void> createRoute(BuildContext context) => PageRouteBuilder<void>(
+    settings: this,
+    transitionDuration: Duration.zero,
+    reverseTransitionDuration: Duration.zero,
+    pageBuilder: (context, _, _) => (ModalRoute.of(context)!.settings as _CardPage).child,
+  );
 }
 
 /// The plugin's card: 17 px around everything, the header on top of every
@@ -560,6 +624,23 @@ class _MainHeaderState extends State<MainHeader> {
                         style: Theme.of(context).textTheme.bodySmall!.copyWith(color: look.dim)),
                   ),
                 ),
+              ),
+              UpdateHeaderButton(
+                updater: app.updater,
+                onOpenSettings: () => app.openPage('settings', settingsSection: 'updates'),
+                language: currentLanguage,
+              ),
+              StreamBuilder<UpdateStatus>(
+                stream: app.updater.status,
+                initialData: app.updater.current,
+                builder: (_, snap) {
+                  final st = snap.data ?? app.updater.current;
+                  final shown =
+                      st.hasUpdate ||
+                      st.compat.state == CompatState.updateNeeded ||
+                      st.compat.state == CompatState.note;
+                  return shown ? const SizedBox(width: 8) : const SizedBox.shrink();
+                },
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),

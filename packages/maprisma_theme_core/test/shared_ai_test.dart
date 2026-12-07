@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:maprisma_core_kit/ai.dart' show systemHelpersCatalog;
 import 'package:maprisma_theme_core/maprisma_theme_core.dart';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
@@ -160,8 +161,11 @@ void main() {
   group('routes', () {
     late TestEnv env;
     late String shared;
+    late String savedCatalog;
     setUp(() {
       env = TestEnv.create();
+      savedCatalog = systemHelpersCatalog;
+      systemHelpersCatalog = p.join(env.root.path, 'missing-helpers.json');
       shared = env.paths.sharedAiSettings;
       expect(shared, startsWith(env.root.path), reason: 'never the real config');
       for (final c in ['copilot', 'cursor-agent']) {
@@ -171,7 +175,10 @@ void main() {
         Process.runSync('chmod', ['755', f.path]);
       }
     });
-    tearDown(() => env.dispose());
+    tearDown(() {
+      systemHelpersCatalog = savedCatalog;
+      env.dispose();
+    });
 
     Future<List<String>> readyIds() async {
       final h = await env.core.call('ask.helpers');

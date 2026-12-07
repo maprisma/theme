@@ -10,6 +10,7 @@ import '../app.dart';
 import '../skin.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'package:maprisma_ui/update.dart';
 import 'package:maprisma_ui/window_style.dart';
 import 'shortcut_page.dart';
 
@@ -33,6 +34,7 @@ List<(String, String)> get _sections => [
   ('screenshots', tr("Screenshots")),
   ('ask-ai', tr("Ask AI")),
   ('integration', tr("Integration and backup")),
+  ('updates', UpdateStrings(currentLanguage).tr('Updates')),
 ];
 
 Map<String, String> get _sectionHints => {
@@ -62,7 +64,8 @@ final _times = [
 /// buttons when narrow) and a search field that shows matching rows across
 /// sections; Reset to defaults at the bottom.
 class SettingsPage extends StatefulWidget {
-  const SettingsPage({super.key});
+  const SettingsPage({super.key, this.initialSection});
+  final String? initialSection;
   @override
   State<SettingsPage> createState() => _SettingsPageState();
 }
@@ -104,6 +107,7 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   void initState() {
     super.initState();
+    if (widget.initialSection != null) section = widget.initialSection!;
     app = AppScope.read(context);
     app.revision.addListener(load);
     load();
@@ -808,7 +812,23 @@ class _SettingsPageState extends State<SettingsPage> {
     if (search.trim().isEmpty && _shown == 'wallpapers' && !app.can('workspaces')) {
       children.add(Text(trf("Workspaces are not available on {0} yet.", [app.desktopName]), style: hintStyle(context)));
     }
-    if (shown.isEmpty && search.trim().isNotEmpty) {
+    final q = search.trim().toLowerCase();
+    final updatesTitle = UpdateStrings.of(context, language: currentLanguage).tr('Updates');
+    final showUpdates = q.isEmpty
+        ? _shown == 'updates'
+        : updatesTitle.toLowerCase().contains(q) || 'updates'.contains(q) || 'compatibility'.contains(q);
+    if (showUpdates) {
+      children.add(
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: UpdateSettingsSection(
+            updater: app.updater,
+            language: currentLanguage,
+          ),
+        ),
+      );
+    }
+    if (shown.isEmpty && !showUpdates && q.isNotEmpty) {
       children.add(
         Padding(
           padding: const EdgeInsets.only(top: 8),
