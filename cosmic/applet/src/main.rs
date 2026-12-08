@@ -31,12 +31,45 @@ const ICON: &str = "io.github.ubruckhaus.CosmicMaprismaTheme-symbolic";
 /// The window is shown: its runner keeps XDG_RUNTIME_DIR/maprisma-theme/window-shown (its pid)
 /// while it is mapped; the bar icon is drawn in the theme accent then, as every Maprisma bar icon
 /// that is on. A marker left by a crashed app counts as hidden.
+#[cfg(test)]
 fn window_shown(runtime: Option<&std::path::Path>, proc: &std::path::Path) -> bool {
-    let Some(runtime) = runtime else { return false };
-    std::fs::read_to_string(runtime.join("maprisma-theme/window-shown"))
-        .ok()
-        .and_then(|s| s.trim().parse::<u32>().ok())
-        .is_some_and(|pid| pid > 0 && proc.join(pid.to_string()).is_dir())
+    ShownMarker::default().shown(runtime, proc)
+}
+/// What tells a file's versions apart: modification time, size and inode (None: no such file).
+type Stamp = Option<(std::time::SystemTime, u64, u64)>;
+fn stamp(path: &std::path::Path) -> Stamp {
+    use std::os::unix::fs::MetadataExt;
+    let meta = std::fs::metadata(path).ok()?;
+    Some((meta.modified().ok()?, meta.len(), meta.ino()))
+}
+/// [window_shown] once a second: the marker is read again only when it changed; whether its
+/// app still runs is checked every time.
+#[derive(Default)]
+struct ShownMarker {
+    seen: Option<Stamp>,
+    pid: Option<u32>,
+}
+impl ShownMarker {
+    fn shown(&mut self, runtime: Option<&std::path::Path>, proc: &std::path::Path) -> bool {
+        let Some(runtime) = runtime else { return false };
+        let marker = runtime.join("maprisma-theme/window-shown");
+        let now = stamp(&marker);
+        if self.seen != Some(now) {
+            self.seen = Some(now);
+            self.pid = std::fs::read_to_string(&marker).ok().and_then(|s| s.trim().parse::<u32>().ok());
+        }
+        self.pid.is_some_and(|pid| pid > 0 && proc.join(pid.to_string()).is_dir())
+    }
+}
+/// The file current_language() reads (maprisma-theme/settings.json in the config folder).
+fn settings_path() -> PathBuf {
+    std::env::var_os("XDG_CONFIG_HOME")
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())
+        .unwrap_or_else(|| {
+            PathBuf::from(std::env::var_os("HOME").unwrap_or_else(|| "/nonexistent".into())).join(".config")
+        })
+        .join("maprisma-theme/settings.json")
 }
 fn on_svg() -> theme::Svg {
     theme::Svg::custom(|theme: &cosmic::Theme| cosmic::iced::widget::svg::Style {
@@ -78,6 +111,11 @@ struct Applet {
     automation: Automation,
     automation_text: Option<String>,
     language: String,
+    /// The settings and automation files as last read (read again only when they changed; a
+    /// broken automation file is read every time, so its error comes back as before).
+    settings_seen: Option<Stamp>,
+    automation_seen: Option<Stamp>,
+    shown_marker: ShownMarker,
     last_tick: Instant,
     last_tiling: Instant,
     last_scroll: Instant,
@@ -131,13 +169,22 @@ impl Applet {
         })
     }
     fn reload(&mut self) {
-        let language = current_language();
-        if self.language != language {
-            self.language = language;
-            if self.popup.is_some() {
-                self.enqueue(Job::Menu);
+        let settings = stamp(&settings_path());
+        if self.settings_seen != Some(settings) {
+            self.settings_seen = Some(settings);
+            let language = current_language();
+            if self.language != language {
+                self.language = language;
+                if self.popup.is_some() {
+                    self.enqueue(Job::Menu);
+                }
             }
         }
+        let automation = stamp(&config_path());
+        if self.automation_seen == Some(automation) {
+            return;
+        }
+        self.automation_seen = Some(automation);
         match read_bounded(&config_path()) {
             Ok(s) if self.automation_text.as_ref() != Some(&s) => {
                 match serde_json::from_str::<Automation>(&s) {
@@ -148,14 +195,20 @@ impl Applet {
                             self.enqueue(Job::Tiling(a));
                         }
                     }
-                    Err(e) => self.error = Some(trf("Automation settings: {0}", &[e.to_string()])),
+                    Err(e) => {
+                        self.error = Some(trf("Automation settings: {0}", &[e.to_string()]));
+                        self.automation_seen = None;
+                    }
                 }
             }
             Err(_) if !config_path().exists() => {
                 self.automation = Automation::default();
                 self.automation_text = None;
             }
-            Err(e) => self.error = Some(trf("Automation settings: {0}", &[e.to_string()])),
+            Err(e) => {
+                self.error = Some(trf("Automation settings: {0}", &[e.to_string()]));
+                self.automation_seen = None;
+            }
             _ => {}
         }
     }
@@ -187,6 +240,9 @@ impl cosmic::Application for Applet {
             automation: Automation::default(),
             automation_text: None,
             language: current_language(),
+            settings_seen: None,
+            automation_seen: None,
+            shown_marker: ShownMarker::default(),
             last_tick: now,
             last_tiling: now,
             last_scroll: now - Duration::from_secs(1),
@@ -270,7 +326,7 @@ impl cosmic::Application for Applet {
                 self.reload();
                 // The desktop's fonts, read again when 30 s old (the redraw after this puts them in).
                 fonts::refresh();
-                self.shown = window_shown(
+                self.shown = self.shown_marker.shown(
                     std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from).as_deref(),
                     std::path::Path::new("/proc"),
                 );
@@ -638,6 +694,15 @@ mod tests {
         std::fs::create_dir(proc.join("4242")).unwrap();
         assert!(window_shown(Some(&dir), &proc));
         assert!(!window_shown(None, &proc));
+        let mut marker = ShownMarker::default();
+        assert!(marker.shown(Some(&dir), &proc));
+        std::fs::remove_dir(proc.join("4242")).unwrap();
+        assert!(!marker.shown(Some(&dir), &proc), "same marker, the app gone");
+        std::fs::create_dir(proc.join("4343")).unwrap();
+        std::fs::write(dir.join("maprisma-theme/window-shown"), "4343\n").unwrap();
+        assert!(marker.shown(Some(&dir), &proc), "a changed marker is read again");
+        std::fs::remove_file(dir.join("maprisma-theme/window-shown")).unwrap();
+        assert!(!marker.shown(Some(&dir), &proc));
         std::fs::remove_dir_all(&dir).unwrap();
     }
     #[test]

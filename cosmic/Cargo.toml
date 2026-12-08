@@ -11,3 +11,4 @@ cosmic-config = { git = "https://github.com/pop-os/libcosmic", rev = "95236a944b
 
 [profile.release]
 lto = "thin"
+strip = true
