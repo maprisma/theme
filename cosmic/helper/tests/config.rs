@@ -16,6 +16,8 @@ fn run(root: &std::path::Path, args: &[&str]) -> Value {
     let output = Command::new(env!("CARGO_BIN_EXE_maprisma-theme-helper"))
         .env("XDG_CONFIG_HOME", root)
         .env("XDG_STATE_HOME", root.join("state"))
+        // no system theme defaults from /usr/share: COSMIC's own defaults change between releases
+        .env("XDG_DATA_DIRS", root.join("share"))
         .args(args)
         .output()
         .unwrap();
