@@ -1,7 +1,7 @@
 name: maprisma_theme_core
 description: Maprisma Theme's core in pure Dart (themes, wallpapers, COSMIC, automation).
 publish_to: none
-version: 0.8.9
+version: 0.8.10
 environment:
   sdk: '>=3.8.0 <4.0.0'
 dependencies:
@@ -16,7 +16,7 @@ dependencies:
   maprisma_core_kit:
     git:
       url: https://github.com/maprisma/maprisma-kit.git
-      ref: 41708f7c2148e8e7748d72625318a5464f7a6e78 # v0.4.0
+      ref: 1ba01ed20b111e85f18df3008d8efe2acc151e88 # v0.4.1
       path: packages/maprisma_core_kit
 dev_dependencies:
   test: ^1.29.0
