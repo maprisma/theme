@@ -146,7 +146,7 @@ class MaprismaThemeAppState extends State<MaprismaThemeApp> with WidgetsBindingO
             id: 'theme',
             repo: 'maprisma/theme',
             assetPrefix: 'Maprisma-Theme',
-            version: '0.8.10',
+            version: '0.8.11',
           ),
           language: currentLanguage,
         );
