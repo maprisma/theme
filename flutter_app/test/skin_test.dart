@@ -75,12 +75,18 @@ void main() {
     });
 
     test('appTheme merges the skin desktop colours with selection mix 0.28', () {
+      // red/green/orange/yellow are no skin colours: merged, they stay the desktop's.
+      const desktop = {...colors, 'red': '#c01c28', 'green': '#26a269', 'orange': '#e66100', 'yellow': '#c88d00'};
       for (final id in appSkins.skip(1)) {
-        final merged = {...colors, ...skinStyle(id)!.desktopColors(selectionMix: 0.28)};
-        final app = appTheme(Brightness.light, colors, 10, skin: id);
+        final merged = {...desktop, ...skinStyle(id)!.desktopColors(selectionMix: 0.28)};
+        final app = appTheme(Brightness.light, desktop, 10, skin: id);
         final expected = applySkinToTheme(appTheme(Brightness.light, merged, 10), id);
         expect(themeText(app), themeText(expected), reason: id);
         expect(lookColors(app), lookColors(expected), reason: id);
+        expect(app.colorScheme.error, const Color(0xffc01c28), reason: id);
+        expect(app.extension<Look>()!.red, const Color(0xffc01c28), reason: id);
+        final marks = app.extension<MarkColors>()!;
+        expect([marks.running, marks.update, marks.fresh], const [Color(0xff26a269), Color(0xffe66100), Color(0xffc88d00)], reason: id);
       }
     });
 
