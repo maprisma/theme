@@ -104,9 +104,11 @@ exe="$bin/maprisma-theme-core"
 exe=${exe//\\/\\\\}; exe=${exe//\"/\\\"}; exe=${exe//\`/\\\`}; exe=${exe//\$/\\\$}
 # …then the desktop file value layer: every backslash doubled again, % as %%.
 exe=${exe//\\/\\\\}; exe=${exe//\%/%%}
-{ grep -v '^Exec=' "$root/packaging/com.maprisma.Theme.Daemon.desktop"; printf 'Exec="%s" daemon\n' "$exe"; } > "$autostart/com.maprisma.Theme.Daemon.desktop"
+# A tray the user hid (Maprisma Settings › Bar adds Hidden=true) stays hidden (and is not started).
+hidden=0; grep -qsx Hidden=true "$autostart/com.maprisma.Theme.Daemon.desktop" && hidden=1
+{ grep -v '^Exec=' "$root/packaging/com.maprisma.Theme.Daemon.desktop"; printf 'Exec="%s" daemon\n' "$exe"; if (( hidden )); then echo Hidden=true; fi; } > "$autostart/com.maprisma.Theme.Daemon.desktop"
 # The daemon was stopped with the other running copies: start it again in a Plasma or Hyprland session.
-if [[ ":${XDG_CURRENT_DESKTOP:-}:" == *:KDE:* || ":${XDG_CURRENT_DESKTOP:-}:" == *:Hyprland:* ]]; then
+if (( ! hidden )) && [[ ":${XDG_CURRENT_DESKTOP:-}:" == *:KDE:* || ":${XDG_CURRENT_DESKTOP:-}:" == *:Hyprland:* ]]; then
   start_in_session "$bin/maprisma-theme-core" daemon >/dev/null 2>&1 < /dev/null || true
 fi
 echo "Installed Maprisma Theme into $lib"
