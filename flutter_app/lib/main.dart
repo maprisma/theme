@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:maprisma_core_kit/files.dart' show privateFilesMessageFormatter;
+import 'package:maprisma_ui/errors.dart' show installMaprismaErrorHandlers;
 import 'package:maprisma_ui/voice.dart' show VoiceInput;
 import 'package:maprisma_ui/window.dart';
 
@@ -10,6 +11,7 @@ import 'window.dart';
 
 Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
+  installMaprismaErrorHandlers(appId: 'maprisma-theme');
   privateFilesMessageFormatter = trf;
   VoiceInput.formatMessage = trf;
   final backend = await Backend.start();
