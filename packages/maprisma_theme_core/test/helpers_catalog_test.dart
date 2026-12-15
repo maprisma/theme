@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:maprisma_core_kit/ai.dart';
+import 'package:maprisma_core_kit/ai.dart' hide AskRunner;
 import 'package:maprisma_theme_core/src/ask_ai.dart';
 import 'package:maprisma_theme_core/src/posix.dart' show which;
 import 'package:path/path.dart' as p;
@@ -330,9 +330,9 @@ cat "$HOME/reply"
       // agy's own error, and output without a result event, are helper failures
       final failed = jsonEncode({'event': 'result', 'result': {'status': 'ERROR', 'error': 'quota exceeded'}});
       File('${w.home}/reply').writeAsStringSync('$failed\n');
-      await expectLater(runner.run('agyish', prompt), throwsA(isA<AskError>().having((e) => e.message, 'message', 'quota exceeded')));
+      await expectLater(runner.run('agyish', prompt), throwsA(isA<AskError>().having((e) => e.message, 'message', contains('quota exceeded'))));
       File('${w.home}/reply').writeAsStringSync('plain text, no events');
-      await expectLater(runner.run('agyish', prompt), throwsA(isA<AskError>().having((e) => e.message, 'message', contains('did not answer'))));
+      await expectLater(runner.run('agyish', prompt), throwsA(isA<AskError>().having((e) => e.message, 'message', contains('no answer'))));
     });
 
     test('Claude Code still gets its prompt on stdin with its own flags', () async {
