@@ -102,6 +102,17 @@ class _SettingsPageState extends State<SettingsPage> {
       if (mounted) app.notify(tr('Could not save the setting.'));
     }
   }
+
+  /// Settings › Global app skin: written to the file all Maprisma apps read.
+  Future<void> _globalSkin(String value) async {
+    try {
+      await writeGlobalSkin(value);
+      GlobalSkinWatcher.refreshAll();
+      if (mounted) setState(() {});
+    } on Object {
+      if (mounted) app.notify(tr('Could not save the setting.'));
+    }
+  }
   final _searchFocus = FocusNode();
 
   @override
@@ -420,12 +431,24 @@ class _SettingsPageState extends State<SettingsPage> {
       _Row(
         'general',
         tr("App skin"),
-        tr("Visual accent for cards and borders; Native keeps your desktop theme untouched."),
+        tr("Visual accent for cards and borders; Follow Maprisma uses the global skin, Native keeps your desktop theme untouched."),
         _dropdown(
-          normalizeSkin(settings[skinKey] as String?),
-          [for (final s in appSkins) (s, skinLabel(s, tr))],
+          normalizeAppSkin(settings[skinKey] as String?),
+          [for (final s in perAppSkins) (s, skinLabel(s, tr))],
           (v) => set(skinKey, v),
           key: const ValueKey('settings-skin'),
+          swatch: (s) => skinStyle(s)?.accent,
+        ),
+      ),
+      _Row(
+        'general',
+        tr("Global app skin"),
+        tr("For all Maprisma apps that follow the global skin."),
+        _dropdown(
+          chosenGlobalSkin(),
+          [for (final s in appSkins) (s, skinLabel(s, tr))],
+          _globalSkin,
+          key: const ValueKey('settings-global-skin'),
           swatch: (s) => skinStyle(s)?.accent,
         ),
       ),

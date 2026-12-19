@@ -170,7 +170,10 @@ class MaprismaThemeAppState extends State<MaprismaThemeApp> with WidgetsBindingO
     // A theme applied elsewhere (the tray popup, the CLI, an automation) or new window corners
     // show without a restart.
     _lookTimer = Timer.periodic(const Duration(seconds: 5), (_) => pollLook());
-    if (widget.windowStyle) _windowStyle = WindowStyleWatcher();
+    if (widget.windowStyle) {
+      _windowStyle = WindowStyleWatcher();
+      _globalSkin = GlobalSkinWatcher();
+    }
     HardwareKeyboard.instance.addHandler(_f12);
   }
 
@@ -217,6 +220,7 @@ class MaprismaThemeAppState extends State<MaprismaThemeApp> with WidgetsBindingO
     _maxTimer?.cancel();
     _lookTimer?.cancel();
     _windowStyle?.dispose();
+    _globalSkin?.dispose();
     if (_ownsUpdater) updater.dispose();
     for (final s in _subs) {
       s.cancel();
@@ -249,12 +253,15 @@ class MaprismaThemeAppState extends State<MaprismaThemeApp> with WidgetsBindingO
 
   /// Settings › App windows: see-through windows for all Maprisma apps (window_style.dart).
   WindowStyleWatcher? _windowStyle;
+  GlobalSkinWatcher? _globalSkin;
   bool _polling = false;
+
+  String get _effectiveSkin => resolveAppSkin(settings[skinKey] as String?, globalSkin: _globalSkin?.value);
 
   /// The GTK title bar in the palette's colours (the window's own surface, text and border).
   void _titlebar(bool dark) {
     final platform = WidgetsBinding.instance.platformDispatcher.platformBrightness;
-    final skin = settings[skinKey] as String?;
+    final skin = _effectiveSkin;
     final s = appTheme(platform, colors, 12, fonts: fonts, skin: skin).colorScheme;
     final effectiveDark = skinStyle(skin) != null ? true : dark;
     String hex(Color c) => '#${(c.toARGB32() & 0xffffff).toRadixString(16).padLeft(6, '0')}';
@@ -314,7 +321,7 @@ class MaprismaThemeAppState extends State<MaprismaThemeApp> with WidgetsBindingO
 
   /// Apply the saved skin immediately before desktop refreshes can delay the UI.
   void useSkin(String setting) {
-    final normalized = normalizeSkin(setting);
+    final normalized = normalizeAppSkin(setting);
     setState(() {
       settings = {...settings, skinKey: normalized};
     });
@@ -428,11 +435,22 @@ class MaprismaThemeAppState extends State<MaprismaThemeApp> with WidgetsBindingO
     final radius = cornerRadius(settings['corners'] as String? ?? 'windows', windowRadius);
     final platform = MediaQuery.platformBrightnessOf(context);
     final style = _windowStyle;
-    if (style == null) return _app(radius, platform, 1);
-    return ValueListenableBuilder<double>(valueListenable: style, builder: (context, alpha, _) => _app(radius, platform, alpha));
+    final globalSkin = _globalSkin;
+    if (style == null && globalSkin == null) {
+      return _app(radius, platform, 1, resolveAppSkin(settings[skinKey] as String?, globalSkin: null));
+    }
+    return ListenableBuilder(
+      listenable: Listenable.merge([?style, ?globalSkin]),
+      builder: (context, _) => _app(
+        radius,
+        platform,
+        style?.value ?? 1,
+        resolveAppSkin(settings[skinKey] as String?, globalSkin: globalSkin?.value),
+      ),
+    );
   }
 
-  Widget _app(double radius, Brightness platform, double alpha) {
+  Widget _app(double radius, Brightness platform, double alpha, String skin) {
     return AppScope(
       state: this,
       child: MaterialApp(
@@ -444,7 +462,7 @@ class MaprismaThemeAppState extends State<MaprismaThemeApp> with WidgetsBindingO
         navigatorKey: navigator,
         navigatorObservers: [_observer, _esc],
         scaffoldMessengerKey: messenger,
-        theme: withWindowAlpha(appTheme(platform, colors, radius, fonts: fonts, skin: settings[skinKey] as String?), alpha),
+        theme: withWindowAlpha(appTheme(platform, colors, radius, fonts: fonts, skin: skin), alpha),
         // Esc's last word sits outside the header too (its buttons can have the keyboard).
         builder: (context, child) => _esc.wrap(CallbackShortcuts(
           bindings: {

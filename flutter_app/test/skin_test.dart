@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -96,6 +97,31 @@ void main() {
       expect(skinLabel('cozy', tr), 'Gemütlich');
       expect(skinLabel('native', tr), 'Nativ');
       expect(skinLabel('zen', tr), 'Zen');
+      expect(skinLabel(followSkin, tr), tr('Follow Maprisma'));
+    });
+
+    test('normalizeAppSkin defaults to follow and normalizes known skins', () {
+      expect(normalizeAppSkin(null), followSkin);
+      expect(normalizeAppSkin(''), followSkin);
+      expect(normalizeAppSkin('  '), followSkin);
+      expect(normalizeAppSkin('follow'), followSkin);
+      expect(normalizeAppSkin(' FOLLOW '), followSkin);
+      expect(normalizeAppSkin('Cozy'), 'cozy');
+      expect(normalizeAppSkin('native'), 'native');
+      expect(normalizeAppSkin('unknown-skin'), 'native');
+    });
+
+    test('resolveAppSkin resolves follow against globalSkin and keeps explicit skins', () {
+      expect(resolveAppSkin(null, globalSkin: 'cozy'), 'cozy');
+      expect(resolveAppSkin('follow', globalSkin: 'terminal'), 'terminal');
+      expect(resolveAppSkin('follow', globalSkin: 'unknown'), 'native');
+      expect(resolveAppSkin('synthwave', globalSkin: 'cozy'), 'synthwave');
+      expect(resolveAppSkin('native', globalSkin: 'cozy'), 'native');
+
+      final temp = Directory.systemTemp.createTempSync('maprisma-global-skin-');
+      addTearDown(() => temp.deleteSync(recursive: true));
+      final env = {'XDG_CONFIG_HOME': temp.path};
+      expect(resolveAppSkin(null, env: env), 'native');
     });
   });
 
@@ -180,7 +206,7 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('settings-skin')));
       await tester.pumpAndSettle();
-      for (final label in ['Native', 'Synthwave', 'Cozy', 'Terminal', 'Disco', 'Zen']) {
+      for (final label in ['Follow Maprisma', 'Native', 'Synthwave', 'Cozy', 'Terminal', 'Disco', 'Zen']) {
         expect(find.text(label), findsWidgets);
       }
       // Each non-native skin has its accent as the swatch dot.
@@ -208,6 +234,29 @@ void main() {
 
       expect(currentTheme().colorScheme.surface, const Color(0xffeff1f5));
       expect((await core.call('settings.get'))['settings']['skin'], 'native');
+
+      await tester.tap(find.byKey(const ValueKey('settings-skin')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Follow Maprisma').last);
+      await tester.pumpAndSettle();
+      String? savedSkin;
+      await until(() {
+        unawaited(core.call('settings.get').then((r) => savedSkin = r['settings']['skin'] as String?));
+        return savedSkin == followSkin;
+      });
+      expect(savedSkin, followSkin);
+
+      final globalSkinFinder = find.byKey(const ValueKey('settings-global-skin'));
+      expect(globalSkinFinder, findsOneWidget);
+      await tester.tap(globalSkinFinder);
+      await tester.pumpAndSettle();
+      for (final label in ['Native', 'Synthwave', 'Cozy', 'Terminal', 'Disco', 'Zen']) {
+        expect(find.text(label), findsWidgets);
+      }
+      // Close the open dropdown without modifying the host's windows.json.
+      await tester.tapAt(Offset.zero);
+      await tester.pumpAndSettle();
+
       await tester.pumpWidget(const SizedBox());
     });
   });
