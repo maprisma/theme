@@ -208,6 +208,7 @@ String ownBlurKey(Desktop d) => 'own_blur${_suffix(d)}';
 String _suffix(Desktop d) => switch (d.id) {
   'kde' => '_kde',
   'hyprland' => '_hyprland',
+  'gnome' => '_gnome',
   _ => '',
 };
 

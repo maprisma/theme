@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:maprisma_theme_core/maprisma_theme_core.dart';
 import 'package:maprisma_theme_core/src/desktop_cosmic.dart';
+import 'package:maprisma_theme_core/src/desktop_gnome.dart';
 import 'package:maprisma_theme_core/src/desktop_hyprland.dart';
 import 'package:maprisma_theme_core/src/desktop_kde.dart';
 import 'package:maprisma_theme_core/src/desktops.dart';
@@ -27,7 +28,8 @@ void main() {
     expect(select({'XDG_CURRENT_DESKTOP': 'COSMICX'}), isA<GenericDesktop>());
     expect(select({'XDG_CURRENT_DESKTOP': 'KDE'}), isA<KdeDesktop>());
     expect(select({'XDG_CURRENT_DESKTOP': 'Hyprland'}), isA<HyprlandDesktop>());
-    expect(select({'XDG_CURRENT_DESKTOP': 'GNOME'}), isA<GenericDesktop>());
+    expect(select({'XDG_CURRENT_DESKTOP': 'GNOME'}), isA<GnomeDesktop>());
+    expect(select({'XDG_CURRENT_DESKTOP': 'XFCE'}), isA<GenericDesktop>());
     expect(select({'XDG_CURRENT_DESKTOP': ''}), isA<GenericDesktop>());
     expect(select({}), isA<GenericDesktop>());
   });
@@ -36,7 +38,8 @@ void main() {
     expect(select({'XDG_CURRENT_DESKTOP': 'COSMIC', 'MAPRISMA_THEME_DESKTOP': 'generic'}), isA<GenericDesktop>());
     expect(select({'XDG_CURRENT_DESKTOP': 'KDE', 'MAPRISMA_THEME_DESKTOP': 'COSMIC'}), isA<CosmicDesktop>());
     expect(select({'MAPRISMA_THEME_DESKTOP': 'hyprland'}), isA<HyprlandDesktop>());
-    expect(() => select({'MAPRISMA_THEME_DESKTOP': 'gnome'}), throwsArgumentError);
+    expect(select({'MAPRISMA_THEME_DESKTOP': 'gnome'}), isA<GnomeDesktop>());
+    expect(() => select({'MAPRISMA_THEME_DESKTOP': 'xfce'}), throwsArgumentError);
   });
 
   test('COSMIC interface font: CosmicTk interface_font, only the family changes; reset deletes it', () async {
