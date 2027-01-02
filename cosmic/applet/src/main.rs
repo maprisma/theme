@@ -92,6 +92,7 @@ enum Job {
 enum Message {
     Toggle,
     Popup,
+    Tooltip(cosmic::surface::Action<Message>),
     Scroll(f32),
     Run(Vec<String>),
     Pulse,
@@ -271,6 +272,7 @@ impl cosmic::Application for Applet {
     }
     fn update(&mut self, m: Message) -> Task<Message> {
         match m {
+            Message::Tooltip(action) => return cosmic::surface::surface_task(action),
             Message::Toggle => {
                 if let Err(e) = process::toggle() {
                     self.error = Some(e);
@@ -399,10 +401,13 @@ impl cosmic::Application for Applet {
                     mouse::ScrollDelta::Lines { y, .. } | mouse::ScrollDelta::Pixels { y, .. } => y,
                 })
             });
-        let tooltip = widget::tooltip(
+        // The panel surface is only icon-sized. Give the hint its own popup.
+        let tooltip = self.core.applet.applet_tooltip(
             content,
-            text::body(tr("Maprisma Theme · scroll: wallpaper · right-click: favorites")),
-            widget::tooltip::Position::Bottom,
+            tr("Maprisma Theme · scroll: wallpaper · right-click: favorites"),
+            self.popup.is_some(),
+            Message::Tooltip,
+            self.core.main_window_id(),
         );
         autosize::autosize(tooltip, AUTO.clone()).into()
     }
