@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:maprisma_theme_core/maprisma_theme_core.dart' show coreVersion;
 import 'package:maprisma_ui/update.dart';
 import 'package:maprisma_ui/window.dart';
 import 'package:maprisma_ui/window_style.dart';
@@ -146,7 +147,7 @@ class MaprismaThemeAppState extends State<MaprismaThemeApp> with WidgetsBindingO
             id: 'theme',
             repo: 'maprisma/theme',
             assetPrefix: 'Maprisma-Theme',
-            version: '0.8.12',
+            version: coreVersion,
           ),
           language: currentLanguage,
         );

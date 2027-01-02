@@ -6,9 +6,36 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:maprisma_core_kit/net.dart';
 import 'package:maprisma_core_kit/testing.dart';
 import 'package:maprisma_theme/app.dart';
+import 'package:maprisma_theme_core/maprisma_theme_core.dart' show coreVersion;
 import 'package:maprisma_ui/update.dart';
 
+Future<Map<String, dynamic>> call(String method, [Map<String, dynamic> params = const {}]) async => switch (method) {
+  'desktop.info' => {
+    'id': 'cosmic',
+    'name': 'COSMIC',
+    'terminal': 'COSMIC Terminal',
+    'caps': ['appearance', 'wallpaper', 'shortcuts', 'panel', 'workspaces'],
+  },
+  'desktop.look' => {'colors': {}, 'fonts': {}, 'is_dark': true},
+  'settings.get' => {'settings': {'language': 'en'}},
+  'themes.list' => {'themes': []},
+  'apps.list' => {'apps': []},
+  'auto.schedule' => {'schedule': {}},
+  'shortcuts.list' => {'available': true, 'globals': [], 'themes': []},
+  'ask.helpers' => {'helpers': []},
+  'health.get' => {},
+  _ => {},
+};
+
 void main() {
+  testWidgets('the default updater reports the running Theme version', (tester) async {
+    await tester.pumpWidget(MaprismaThemeApp(call: call));
+    await tester.pumpAndSettle();
+
+    final state = tester.state<MaprismaThemeAppState>(find.byType(MaprismaThemeApp));
+    expect(state.updater.current.current, coreVersion);
+  });
+
   testWidgets('UpdateHeaderButton opens Settings on Updates section with UpdateSettingsSection', (tester) async {
     tester.view.physicalSize = const Size(1200, 800);
     tester.view.devicePixelRatio = 1;
@@ -44,24 +71,6 @@ void main() {
       processRunner: FakeProcessRunner(), // every program is missing: no compat probe answers
     );
     addTearDown(updater.dispose);
-
-    Future<Map<String, dynamic>> call(String method, [Map<String, dynamic> params = const {}]) async => switch (method) {
-      'desktop.info' => {
-        'id': 'cosmic',
-        'name': 'COSMIC',
-        'terminal': 'COSMIC Terminal',
-        'caps': ['appearance', 'wallpaper', 'shortcuts', 'panel', 'workspaces'],
-      },
-      'desktop.look' => {'colors': {}, 'fonts': {}, 'is_dark': true},
-      'settings.get' => {'settings': {'language': 'en'}},
-      'themes.list' => {'themes': []},
-      'apps.list' => {'apps': []},
-      'auto.schedule' => {'schedule': {}},
-      'shortcuts.list' => {'available': true, 'globals': [], 'themes': []},
-      'ask.helpers' => {'helpers': []},
-      'health.get' => {},
-      _ => {},
-    };
 
     await tester.pumpWidget(MaprismaThemeApp(call: call, updater: updater));
     await tester.pumpAndSettle();
