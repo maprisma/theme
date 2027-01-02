@@ -75,10 +75,16 @@ App id `io.github.ubruckhaus.CosmicMaprismaTheme`, icon: a paint brush (symbolic
 
 ## `maprisma-theme-core` CLI (Dart, Claude)
 
-`apply <slug>`, `bg next|prev`, `theme next|prev` (favorites), `workspace <n>`, `tick`, `menu`,
-`autostart`, `status`, `list`. JSON on stdout. `list` (route `themes.brief`) is for Maprisma
-Manager's Appearance page: `{current, themes: [{slug, name, current, favorite, hidden, preview,
-colors}]}` in the Themes page's order, without wallpapers or desktop queries.
+`apply <slug> [wallpaper]`, `bg set <slug> <path>`, `bg next|prev`, `theme next|prev` (favorites),
+`workspace <n>`, `tick`, `menu`, `autostart`, `status`, `list`. JSON on stdout. Maprisma Settings
+uses `list` (route `themes.brief`) for theme cards, wallpaper previews and the current theme's
+`pinned_wallpaper`.
+
+On COSMIC, the pin, theme application and wallpaper changes use the active background profile.
+When cosmic-bg has mode directories, `com.system76.CosmicTheme.Mode/v1/is_dark` selects
+`com.system76.CosmicBackground.Dark/v1` or `com.system76.CosmicBackground.Light/v1`.
+Older installations use `com.system76.CosmicBackground/v1`. Ending a preview restores the
+profile that was active when the preview started.
 
 ## COSMIC 1.11 implementation notes
 

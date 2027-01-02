@@ -111,16 +111,15 @@ Map<String, Handler> themeRoutes(Ctx ctx) => {
   },
   // A short list for other apps (Maprisma Settings' Theme page; CLI `list`): the order of
   // themes.list, each with its name, preview picture, swatch colours, marks and the wallpapers
-  // its card flips to (as themes.list, the one in use first by Theme's own record of it), and the
-  // preview settings, so the other app turns its cards as Theme does. Nothing asks the desktop
-  // (no pending looks, no desktop wallpaper query), so it is quick.
+  // its card flips to (the one in use first), and the preview settings. Avoid desktop processes
+  // here. COSMIC's active wallpaper is a local config read and can differ from the saved choice.
   'themes.brief': (p) async {
     final s = ctx.settings.load();
     final favorites = ctx.lists.favorites, hidden = ctx.lists.hidden;
     final current = ctx.current.slug;
     final hiddenWalls = loadHiddenWallpapers(ctx.paths);
     final chosen = chosenWallpapers(ctx);
-    final recordedBg = ctx.current.wallpaper ?? '';
+    final activeBg = (ctx.desktop.id == 'cosmic' ? ctx.desktop.wallpaper() : ctx.current.wallpaper) ?? '';
     return {
       'current': current,
       'themes': [
@@ -130,7 +129,7 @@ Map<String, Handler> themeRoutes(Ctx ctx) => {
             final isCurrent = t.slug == current;
             final walls = preview == null
                 ? const <String>[]
-                : flipWallpapers(ctx, t, isCurrent: isCurrent, hidden: hiddenWalls, chosen: chosen, currentBg: recordedBg);
+                : flipWallpapers(ctx, t, isCurrent: isCurrent, hidden: hiddenWalls, chosen: chosen, currentBg: activeBg);
             return {
               'slug': t.slug,
               'name': t.name,
@@ -139,7 +138,7 @@ Map<String, Handler> themeRoutes(Ctx ctx) => {
               'hidden': hidden.contains(t.slug),
               'preview': preview,
               'wallpapers': walls,
-              'pinned_wallpaper': isCurrent ? pinnedOfCurrent(ctx, walls, currentBg: recordedBg) : null,
+              'pinned_wallpaper': isCurrent ? pinnedOfCurrent(ctx, walls, currentBg: activeBg) : null,
               'colors': swatches(t.colors),
             };
           })(),

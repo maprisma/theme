@@ -13,6 +13,12 @@ import 'window_style_flag.dart';
 /// The applet's id in COSMIC's panels.
 const appletId = 'io.github.ubruckhaus.CosmicMaprismaTheme';
 
+final class _BackgroundSnapshot {
+  _BackgroundSnapshot(this.dir, this.files);
+  final String dir;
+  final Map<String, String?> files;
+}
+
 /// COSMIC: its config files + maprisma-theme-helper (docs/cosmic-interface.md).
 final class CosmicDesktop extends DesktopBase {
   CosmicDesktop(super.paths, super.environment);
@@ -30,7 +36,6 @@ final class CosmicDesktop extends DesktopBase {
   Future<bool> applyKdeScheme(String path, {String? foreground}) async => false;
 
   String get _cosmic => paths.cosmicConfig;
-  String get _bgDir => '$_cosmic/com.system76.CosmicBackground/v1';
   String get _tkDir => '$_cosmic/com.system76.CosmicTk/v1';
 
   @override
@@ -132,6 +137,17 @@ final class CosmicDesktop extends DesktopBase {
 
   // --- wallpaper: cosmic-bg follows its config files -------------------------
 
+  // Newer cosmic-bg watches separate mode directories. The shared file may
+  // still exist after migration. Resolve the mode again after applying colors.
+  String get _bgDir {
+    final base = '$_cosmic/com.system76.CosmicBackground';
+    if (!Directory('$base.Dark/v1').existsSync() && !Directory('$base.Light/v1').existsSync()) {
+      return '$base/v1';
+    }
+    final light = readSmall('$_cosmic/com.system76.CosmicTheme.Mode/v1/is_dark', limit: 64)?.trim() == 'false';
+    return light ? '$base.Light/v1' : '$base.Dark/v1';
+  }
+
   @override
   String? wallpaper() {
     final text = readSmall('$_bgDir/all', limit: 64 * 1024);
@@ -143,7 +159,8 @@ final class CosmicDesktop extends DesktopBase {
     if (!path.startsWith('/') || !File(path).existsSync()) return false;
     // Every way a background reaches COSMIC (apply, presets, automation) is checked here.
     if (wallpaperProblem(path) != null) return false;
-    final old = readSmall('$_bgDir/all', limit: 64 * 1024);
+    final dir = _bgDir;
+    final old = readSmall('$dir/all', limit: 64 * 1024);
     String text;
     final source = 'source: Path(${ronString(path)}),';
     if (old != null && RegExp(r'source\s*:').hasMatch(old)) {
@@ -156,8 +173,8 @@ final class CosmicDesktop extends DesktopBase {
           '    filter_method: Lanczos,\n    scaling_mode: Zoom,\n    sampling_method: Alphanumeric,\n)';
     }
     try {
-      writeText('$_bgDir/all', text, mode: 420);
-      if (readSmall('$_bgDir/same-on-all')?.trim() != 'true') writeText('$_bgDir/same-on-all', 'true', mode: 420);
+      writeText('$dir/all', text, mode: 420);
+      if (readSmall('$dir/same-on-all')?.trim() != 'true') writeText('$dir/same-on-all', 'true', mode: 420);
       return true;
     } on FileSystemException {
       return false;
@@ -167,9 +184,10 @@ final class CosmicDesktop extends DesktopBase {
   /// The raw text of every file in cosmic-bg's config folder (null: missing).
   @override
   Future<Object?> snapshotBackground() async {
+    final dir = _bgDir;
     final out = <String, String?>{};
     try {
-      for (final e in Directory(_bgDir).listSync(followLinks: false)) {
+      for (final e in Directory(dir).listSync(followLinks: false)) {
         if (e is File) out[e.path.substring(e.path.lastIndexOf('/') + 1)] = readSmall(e.path, limit: 256 * 1024);
       }
     } on FileSystemException {
@@ -178,16 +196,17 @@ final class CosmicDesktop extends DesktopBase {
     for (final n in ['all', 'same-on-all']) {
       out.putIfAbsent(n, () => null);
     }
-    return out;
+    // The active mode can change while a preview is on the desktop.
+    return _BackgroundSnapshot(dir, out);
   }
 
   @override
   Future<bool> restoreBackground(Object? snapshot) async {
-    if (snapshot is! Map<String, String?>) return false;
+    if (snapshot is! _BackgroundSnapshot) return false;
     try {
-      for (final e in snapshot.entries) {
+      for (final e in snapshot.files.entries) {
         if (e.key.contains('/') || e.key.startsWith('.')) continue;
-        final path = '$_bgDir/${e.key}';
+        final path = '${snapshot.dir}/${e.key}';
         if (e.value == null) {
           if (File(path).existsSync()) File(path).deleteSync();
         } else {
